@@ -1,0 +1,43 @@
+import { getPool } from "@/db";
+import { ACTIONS } from "@/lib/actions";
+import { apiError, NO_STORE_HEADERS, readJson, isJsonObject } from "@/lib/api-response";
+import { finishJob, workerForActor } from "@/lib/jobs";
+import { authorizeRequest } from "@/lib/perminister";
+import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request, context: { params: Promise<{ jobId: string }> }) {
+  let body: unknown;
+  try {
+    body = await readJson(request, 16 * 1024);
+  } catch (error) {
+    return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
+  }
+  if (
+    !isJsonObject(body) ||
+    typeof body.leaseToken !== "string" ||
+    typeof body.errorMessage !== "string"
+  )
+    return apiError("Provide a leaseToken and errorMessage.");
+  const organizationId = await resolveOrganizationId(request, body);
+  if (!organizationId) return apiError("Provide a valid organizationId.");
+  const actor = await authorizeRequest(request, organizationId, ACTIONS.jobsReport, {
+    workerOnly: true,
+  });
+  if (isResponse(actor)) return actor;
+  const pool = await getPool();
+  const worker = await workerForActor(pool, actor);
+  if (!worker) return apiError("This worker is not registered or is disabled.", 403);
+  const { jobId } = await context.params;
+  const job = await finishJob(pool, {
+    organizationId,
+    jobId,
+    workerId: worker.id,
+    leaseToken: body.leaseToken,
+    state: "failed",
+    errorMessage: body.errorMessage.slice(0, 4000),
+  });
+  if (!job) return apiError("The job lease is invalid or expired.", 409);
+  return Response.json({ job }, { headers: NO_STORE_HEADERS });
+}

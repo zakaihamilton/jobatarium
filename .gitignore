@@ -1,0 +1,17 @@
+.next/
+node_modules/
+.pnpm-store/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+jobatarium.worker.json
+worker.local.json
+.vercel/
+.local-storage/
+*.tsbuildinfo
+*.log
+.DS_Store
+drizzle/meta/

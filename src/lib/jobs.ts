@@ -1,0 +1,498 @@
+import "server-only";
+
+import { createHash, randomBytes } from "node:crypto";
+import type { Pool, PoolClient } from "pg";
+import { DEFAULT_LEASE_SECONDS, DEFAULT_MAX_ATTEMPTS, retryDelayMs } from "./queue-policy";
+
+export type JobState = "queued" | "running" | "succeeded" | "failed";
+export type JobActor = {
+  organizationId: string;
+  subjectId?: string;
+  servicePrincipalId?: string;
+};
+
+export type JobRow = {
+  id: string;
+  organizationId: string;
+  handler: string;
+  payload: Record<string, unknown>;
+  state: JobState;
+  result: Record<string, unknown> | null;
+  progress: Record<string, unknown> | null;
+  errorMessage: string | null;
+  attemptCount: number;
+  maxAttempts: number;
+  availableAt: string;
+  leaseExpiresAt: string | null;
+  targetWorkerId: string | null;
+  claimedByWorkerId: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  updatedAt: string;
+  finishedAt: string | null;
+  terminalAt: string | null;
+  createdBySubjectId: string | null;
+  createdByPrincipalId: string | null;
+};
+
+const jobColumns = `id, organization_id AS "organizationId", handler, payload, state,
+  result, progress, error_message AS "errorMessage", attempt_count AS "attemptCount",
+  max_attempts AS "maxAttempts", available_at AS "availableAt",
+  lease_expires_at AS "leaseExpiresAt", target_worker_id AS "targetWorkerId",
+  claimed_by_worker_id AS "claimedByWorkerId", created_at AS "createdAt",
+  started_at AS "startedAt", updated_at AS "updatedAt", finished_at AS "finishedAt",
+  terminal_at AS "terminalAt", created_by_subject_id AS "createdBySubjectId",
+  created_by_principal_id AS "createdByPrincipalId"`;
+
+async function inTransaction<T>(pool: Pool, run: (client: PoolClient) => Promise<T>) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await run(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listJobs(
+  pool: Pool,
+  organizationId: string,
+  options: {
+    state?: JobState;
+    limit?: number;
+    cursor?: string;
+  },
+) {
+  const limit = Math.max(1, Math.min(100, options.limit ?? 30));
+  const values: unknown[] = [organizationId];
+  let where = "organization_id = $1";
+  if (options.state) {
+    values.push(options.state);
+    where += ` AND state = $${values.length}`;
+  }
+  if (options.cursor) {
+    values.push(options.cursor);
+    where += ` AND created_at < (SELECT created_at FROM jobs WHERE id = $${values.length} AND organization_id = $1)`;
+  }
+  values.push(limit + 1);
+  const result = await pool.query<JobRow>(
+    `SELECT ${jobColumns} FROM jobs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT $${values.length}`,
+    values,
+  );
+  const hasMore = result.rows.length > limit;
+  const rows = hasMore ? result.rows.slice(0, limit) : result.rows;
+  return { jobs: rows, nextCursor: hasMore ? (rows.at(-1)?.id ?? null) : null };
+}
+
+async function getJob(pool: Pool, organizationId: string, jobId: string) {
+  const result = await pool.query<JobRow>(
+    `SELECT ${jobColumns} FROM jobs WHERE organization_id = $1 AND id = $2`,
+    [organizationId, jobId],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function getJobDetail(pool: Pool, organizationId: string, jobId: string) {
+  const job = await getJob(pool, organizationId, jobId);
+  if (!job) return null;
+  const [events, attempts, artifacts] = await Promise.all([
+    pool.query(
+      `SELECT id, event_type AS "eventType", message, details, created_at AS "createdAt"
+       FROM job_events WHERE job_id = $1 ORDER BY created_at DESC LIMIT 100`,
+      [jobId],
+    ),
+    pool.query(
+      `SELECT id, worker_id AS "workerId", attempt_number AS "attemptNumber", state,
+       progress, error_message AS "errorMessage", started_at AS "startedAt", finished_at AS "finishedAt"
+       FROM job_attempts WHERE job_id = $1 ORDER BY attempt_number DESC`,
+      [jobId],
+    ),
+    pool.query(
+      `SELECT id, direction, state, file_name AS "fileName", content_type AS "contentType",
+       size_bytes AS "sizeBytes", created_at AS "createdAt", completed_at AS "completedAt"
+       FROM artifacts WHERE job_id = $1 AND organization_id = $2 ORDER BY created_at`,
+      [jobId, organizationId],
+    ),
+  ]);
+  return { ...job, events: events.rows, attempts: attempts.rows, artifacts: artifacts.rows };
+}
+
+export async function createJob(
+  pool: Pool,
+  actor: JobActor,
+  input: {
+    handler: string;
+    payload: Record<string, unknown>;
+    targetWorkerId?: string | null;
+    artifactIds?: string[];
+    idempotencyKey?: string;
+  },
+) {
+  return inTransaction(pool, async (client) => {
+    if (input.idempotencyKey) {
+      const existing = await client.query<JobRow>(
+        `SELECT ${jobColumns} FROM jobs WHERE organization_id = $1 AND idempotency_key = $2`,
+        [actor.organizationId, input.idempotencyKey],
+      );
+      if (existing.rows[0]) return existing.rows[0];
+    }
+    if (input.targetWorkerId) {
+      const worker = await client.query(
+        `SELECT 1 FROM workers WHERE id = $1 AND organization_id = $2 AND status = 'active'`,
+        [input.targetWorkerId, actor.organizationId],
+      );
+      if (!worker.rowCount) throw new Error("Target worker was not found or is disabled.");
+    }
+    const inserted = await client.query<JobRow>(
+      `INSERT INTO jobs (organization_id, handler, payload, target_worker_id,
+       created_by_subject_id, created_by_principal_id, idempotency_key)
+       VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7)
+       RETURNING ${jobColumns}`,
+      [
+        actor.organizationId,
+        input.handler,
+        JSON.stringify(input.payload),
+        input.targetWorkerId ?? null,
+        actor.subjectId ?? null,
+        actor.servicePrincipalId ?? null,
+        input.idempotencyKey ?? null,
+      ],
+    );
+    const job = inserted.rows[0];
+    const artifactIds = [...new Set(input.artifactIds ?? [])];
+    if (artifactIds.length) {
+      const attached = await client.query(
+        `UPDATE artifacts SET job_id = $1 WHERE organization_id = $2 AND id = ANY($3::uuid[])
+         AND direction = 'input' AND state = 'ready' AND job_id IS NULL AND uploaded_by_subject_id = $4 RETURNING id`,
+        [
+          job.id,
+          actor.organizationId,
+          artifactIds,
+          actor.subjectId ?? (actor.servicePrincipalId ? `sp:${actor.servicePrincipalId}` : null),
+        ],
+      );
+      if (attached.rowCount !== artifactIds.length) {
+        throw new Error("One or more input artifacts are unavailable or already attached.");
+      }
+    }
+    await client.query(
+      `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'queued', 'Job submitted')`,
+      [job.id],
+    );
+    return job;
+  });
+}
+
+export async function retryJob(pool: Pool, organizationId: string, jobId: string) {
+  const result = await pool.query<JobRow>(
+    `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
+       result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
+       claimed_by_worker_id = NULL, finished_at = NULL, terminal_at = NULL,
+       max_attempts = max_attempts + $3, updated_at = now()
+     WHERE organization_id = $1 AND id = $2 AND state = 'failed'
+     RETURNING ${jobColumns}`,
+    [organizationId, jobId, DEFAULT_MAX_ATTEMPTS],
+  );
+  if (!result.rows[0]) return null;
+  await pool.query(
+    `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'retried', 'Job queued for retry')`,
+    [jobId],
+  );
+  return result.rows[0];
+}
+
+export async function workerForActor(pool: Pool, actor: JobActor) {
+  if (!actor.servicePrincipalId) return null;
+  const result = await pool.query(
+    `SELECT id, organization_id AS "organizationId", service_principal_id AS "servicePrincipalId",
+      name, status, capabilities, last_seen_at AS "lastSeenAt"
+     FROM workers WHERE organization_id = $1 AND service_principal_id = $2 AND status = 'active'`,
+    [actor.organizationId, actor.servicePrincipalId],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function claimJob(
+  pool: Pool,
+  actor: JobActor,
+  workerId: string,
+  requestedLeaseSeconds = DEFAULT_LEASE_SECONDS,
+) {
+  const leaseSeconds = Math.max(15, Math.min(300, Math.trunc(requestedLeaseSeconds)));
+  const leaseToken = randomBytes(32).toString("base64url");
+  const leaseTokenHash = createHash("sha256").update(leaseToken).digest("hex");
+  return inTransaction(pool, async (client) => {
+    const expired = await client.query<{ id: string; attemptCount: number; maxAttempts: number }>(
+      `UPDATE jobs SET state = CASE WHEN attempt_count >= max_attempts THEN 'failed' ELSE 'queued' END,
+         available_at = CASE WHEN attempt_count >= max_attempts THEN available_at
+           ELSE now() + LEAST(300000, 5000 * power(2, GREATEST(0, attempt_count - 1)))::double precision * interval '1 millisecond' END,
+         error_message = 'Worker lease expired.', lease_expires_at = NULL, lease_token_hash = NULL,
+         claimed_by_worker_id = NULL, updated_at = now(),
+         terminal_at = CASE WHEN attempt_count >= max_attempts THEN now() ELSE NULL END,
+         finished_at = CASE WHEN attempt_count >= max_attempts THEN now() ELSE NULL END
+       WHERE organization_id = $1 AND state = 'running' AND lease_expires_at < now()
+       RETURNING id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts"`,
+      [actor.organizationId],
+    );
+    for (const row of expired.rows) {
+      await client.query(
+        `UPDATE job_attempts SET state = 'lease_expired', error_message = 'Worker lease expired.', finished_at = now()
+         WHERE job_id = $1 AND state = 'running'`,
+        [row.id],
+      );
+      await client.query(
+        `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'lease_expired',
+          'Worker lease expired', jsonb_build_object('retrying', $2))`,
+        [row.id, row.attemptCount < row.maxAttempts],
+      );
+    }
+    const selected = await client.query<{ id: string }>(
+      `SELECT j.id FROM jobs j JOIN workers w ON w.id = $2 AND w.organization_id = j.organization_id
+       WHERE j.organization_id = $1 AND w.status = 'active' AND j.state = 'queued'
+         AND j.available_at <= now() AND j.attempt_count < j.max_attempts
+         AND (j.target_worker_id IS NULL OR j.target_worker_id = w.id)
+         AND (w.capabilities ? j.handler OR w.capabilities ? '*')
+       ORDER BY j.available_at, j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1`,
+      [actor.organizationId, workerId],
+    );
+    if (!selected.rows[0]) {
+      await client.query(
+        `UPDATE workers SET last_seen_at = now(), updated_at = now() WHERE id = $1`,
+        [workerId],
+      );
+      return null;
+    }
+    const claimed = await client.query<JobRow>(
+      `UPDATE jobs SET state = 'running', attempt_count = attempt_count + 1, started_at = COALESCE(started_at, now()),
+        lease_expires_at = now() + ($2::int * interval '1 second'), lease_token_hash = $3,
+        claimed_by_worker_id = $4, progress = NULL, updated_at = now()
+       WHERE id = $1 RETURNING ${jobColumns}`,
+      [selected.rows[0].id, leaseSeconds, leaseTokenHash, workerId],
+    );
+    const job = claimed.rows[0];
+    await client.query(
+      `INSERT INTO job_attempts (job_id, worker_id, attempt_number) VALUES ($1, $2, $3)`,
+      [job.id, workerId, job.attemptCount],
+    );
+    await client.query(
+      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'claimed', 'Job claimed by worker', jsonb_build_object('workerId', $2, 'attempt', $3))`,
+      [job.id, workerId, job.attemptCount],
+    );
+    await client.query(
+      `UPDATE workers SET last_seen_at = now(), updated_at = now() WHERE id = $1`,
+      [workerId],
+    );
+    const inputArtifacts = await client.query(
+      `SELECT id, file_name AS "fileName", content_type AS "contentType", size_bytes AS "sizeBytes"
+       FROM artifacts WHERE job_id = $1 AND organization_id = $2 AND direction = 'input' AND state = 'ready'`,
+      [job.id, actor.organizationId],
+    );
+    return { job, leaseToken, leaseSeconds, inputArtifacts: inputArtifacts.rows };
+  });
+}
+
+async function lockLeasedJob(
+  client: PoolClient,
+  organizationId: string,
+  jobId: string,
+  workerId: string,
+  leaseToken: string,
+) {
+  const hash = createHash("sha256").update(leaseToken).digest("hex");
+  const result = await client.query(
+    `SELECT id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts" FROM jobs WHERE id = $1 AND organization_id = $2
+       AND state = 'running' AND claimed_by_worker_id = $3 AND lease_expires_at > now() AND lease_token_hash = $4
+       FOR UPDATE`,
+    [jobId, organizationId, workerId, hash],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function hasValidLease(
+  pool: Pool,
+  input: {
+    organizationId: string;
+    jobId: string;
+    workerId: string;
+    leaseToken: string;
+  },
+) {
+  const hash = createHash("sha256").update(input.leaseToken).digest("hex");
+  const result = await pool.query(
+    `SELECT 1 FROM jobs WHERE id = $1 AND organization_id = $2 AND state = 'running'
+     AND claimed_by_worker_id = $3 AND lease_expires_at > now() AND lease_token_hash = $4`,
+    [input.jobId, input.organizationId, input.workerId, hash],
+  );
+  return Boolean(result.rowCount);
+}
+
+export async function reportProgress(
+  pool: Pool,
+  organizationId: string,
+  jobId: string,
+  workerId: string,
+  leaseToken: string,
+  progress: Record<string, unknown>,
+  leaseSeconds = DEFAULT_LEASE_SECONDS,
+) {
+  return inTransaction(pool, async (client) => {
+    const job = await lockLeasedJob(client, organizationId, jobId, workerId, leaseToken);
+    if (!job) return false;
+    const safeLeaseSeconds = Math.max(15, Math.min(300, Math.trunc(leaseSeconds)));
+    await client.query(
+      `UPDATE jobs SET progress = $2::jsonb, lease_expires_at = now() + ($3::int * interval '1 second'), updated_at = now() WHERE id = $1`,
+      [jobId, JSON.stringify(progress), safeLeaseSeconds],
+    );
+    await client.query(
+      `UPDATE job_attempts SET progress = $2::jsonb WHERE job_id = $1 AND attempt_number = $3`,
+      [jobId, JSON.stringify(progress), job.attemptCount],
+    );
+    return true;
+  });
+}
+
+export async function finishJob(
+  pool: Pool,
+  input: {
+    organizationId: string;
+    jobId: string;
+    workerId: string;
+    leaseToken: string;
+    state: "succeeded" | "failed";
+    result?: Record<string, unknown>;
+    errorMessage?: string;
+    outputArtifactIds?: string[];
+    retryBaseMs?: number;
+  },
+) {
+  return inTransaction(pool, async (client) => {
+    const job = await lockLeasedJob(
+      client,
+      input.organizationId,
+      input.jobId,
+      input.workerId,
+      input.leaseToken,
+    );
+    if (!job) return null;
+    const canRetry = input.state === "failed" && Number(job.attemptCount) < Number(job.maxAttempts);
+    const delay = retryDelayMs(Number(job.attemptCount), input.retryBaseMs);
+    const queued = canRetry;
+    const nextState: JobState = input.state === "failed" && queued ? "queued" : input.state;
+    const result = await client.query<JobRow>(
+      `UPDATE jobs SET state = $2, result = $3::jsonb, error_message = $4,
+        available_at = CASE WHEN $5 THEN now() + ($6::int * interval '1 millisecond') ELSE available_at END,
+        lease_expires_at = NULL, lease_token_hash = NULL, claimed_by_worker_id = NULL,
+        finished_at = CASE WHEN $5 THEN NULL ELSE now() END,
+        terminal_at = CASE WHEN $5 THEN NULL ELSE now() END, updated_at = now()
+       WHERE id = $1 RETURNING ${jobColumns}`,
+      [
+        input.jobId,
+        nextState,
+        JSON.stringify(input.result ?? null),
+        input.errorMessage ?? null,
+        queued,
+        delay,
+      ],
+    );
+    const attemptState = input.state === "succeeded" ? "succeeded" : "failed";
+    await client.query(
+      `UPDATE job_attempts SET state = $3, error_message = $4, finished_at = now()
+       WHERE job_id = $1 AND attempt_number = $2`,
+      [input.jobId, job.attemptCount, attemptState, input.errorMessage ?? null],
+    );
+    const outputIds = [...new Set(input.outputArtifactIds ?? [])];
+    if (outputIds.length && input.state === "succeeded") {
+      const attached = await client.query(
+        `UPDATE artifacts SET uploaded_by_worker_id = $2
+         WHERE organization_id = $3 AND id = ANY($4::uuid[]) AND direction = 'output'
+           AND state = 'ready' AND job_id = $1 RETURNING id`,
+        [input.jobId, input.workerId, input.organizationId, outputIds],
+      );
+      if (attached.rowCount !== outputIds.length)
+        throw new Error("One or more output artifacts are unavailable.");
+    }
+    await client.query(
+      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, $2, $3, jsonb_build_object('retrying', $4))`,
+      [
+        input.jobId,
+        input.state,
+        input.state === "succeeded"
+          ? "Job completed"
+          : (input.errorMessage?.slice(0, 500) ?? "Job failed"),
+        queued,
+      ],
+    );
+    return { ...result.rows[0], retrying: queued };
+  });
+}
+
+export async function createWorker(
+  pool: Pool,
+  input: {
+    organizationId: string;
+    servicePrincipalId: string;
+    apiKeyId: string;
+    name: string;
+    capabilities: string[];
+  },
+) {
+  const result = await pool.query(
+    `INSERT INTO workers (organization_id, service_principal_id, api_key_id, name, capabilities)
+     VALUES ($1, $2, $3, $4, $5::jsonb)
+     RETURNING id, organization_id AS "organizationId", service_principal_id AS "servicePrincipalId",
+       api_key_id AS "apiKeyId", name, status, capabilities, last_seen_at AS "lastSeenAt", created_at AS "createdAt"`,
+    [
+      input.organizationId,
+      input.servicePrincipalId,
+      input.apiKeyId,
+      input.name,
+      JSON.stringify(input.capabilities),
+    ],
+  );
+  return result.rows[0];
+}
+
+export async function listWorkers(pool: Pool, organizationId: string) {
+  const result = await pool.query(
+    `SELECT id, name, status, capabilities, last_seen_at AS "lastSeenAt", created_at AS "createdAt"
+     FROM workers WHERE organization_id = $1 ORDER BY created_at DESC`,
+    [organizationId],
+  );
+  return result.rows;
+}
+
+export async function updateWorkerCredential(
+  pool: Pool,
+  organizationId: string,
+  workerId: string,
+  apiKeyId: string,
+) {
+  const result = await pool.query(
+    `UPDATE workers SET api_key_id = $3, status = 'active', updated_at = now()
+     WHERE organization_id = $1 AND id = $2 RETURNING id`,
+    [organizationId, workerId, apiKeyId],
+  );
+  return Boolean(result.rowCount);
+}
+
+export async function disableWorker(pool: Pool, organizationId: string, workerId: string) {
+  const result = await pool.query(
+    `UPDATE workers SET status = 'disabled', updated_at = now() WHERE organization_id = $1 AND id = $2 RETURNING service_principal_id AS "servicePrincipalId"`,
+    [organizationId, workerId],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function mayRetryJob(pool: Pool, actor: JobActor, jobId: string, isAdmin: boolean) {
+  const job = await getJob(pool, actor.organizationId, jobId);
+  if (!job) return { job: null, allowed: false };
+  const owner = actor.subjectId
+    ? job.createdBySubjectId === actor.subjectId
+    : Boolean(actor.servicePrincipalId) && job.createdByPrincipalId === actor.servicePrincipalId;
+  return { job, allowed: isAdmin || owner };
+}

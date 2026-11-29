@@ -1,0 +1,2 @@
+export const MULTIPART_PART_BYTES = 8 * 1024 * 1024;
+export const MAX_ARTIFACT_BYTES = 1024 * 1024 * 1024;

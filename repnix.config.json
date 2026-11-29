@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "severityThreshold": "error",
+  "execution": { "jobs": 2, "timeoutSeconds": 300 },
+  "categories": {
+    "types": { "mode": "required" },
+    "lint": { "mode": "required" },
+    "format": { "mode": "required" },
+    "tests": { "mode": "required" },
+    "dead-code": { "mode": "required" },
+    "runtime-accessibility": { "mode": "optional" },
+    "visual-regression": { "mode": "optional" },
+    "interactions": { "mode": "optional" },
+    "styles": { "mode": "required" },
+    "accessibility": { "mode": "optional" }
+  }
+}

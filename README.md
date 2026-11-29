@@ -1,0 +1,121 @@
+# Jobatarium
+
+Jobatarium is an invite-only dashboard and durable queue for work executed by local machines. Next.js provides the dashboard and API; a separate Node worker polls the queue, runs handlers configured on that machine, and reports progress and results.
+
+## Stack
+
+- **Perminister** provides invite-only login, organization access checks, and service-principal worker keys.
+- **Nanogres** provides PostgreSQL using short-lived Vercel workload identity credentials.
+- **DigitalOcean Spaces** stores private input and output files in a dedicated S3-compatible bucket.
+- **Visitoring** tracks dashboard page views when a site key is configured. Job payloads and results are never sent to analytics.
+- **Panel Frame UI** provides the dashboard shell and controls. **UI Preview Kit** provides the local-only `/ui-preview` route.
+- **Repnix** runs the required repository guardrails in CI.
+
+## Local development
+
+Requirements: Node.js `24.22.1`, pnpm `12.18.0`, and a local PostgreSQL server.
+
+1. Copy `.env.example` to `.env.local` and set `LOCAL_DATABASE_URL` to a local-only PostgreSQL URL. The default example expects `jobatarium:jobatarium@localhost:5432/jobatarium`.
+2. Install dependencies with `pnpm install`.
+3. Apply the schema with `pnpm db:migrate`.
+4. Configure the Perminister consumer app and Spaces bucket using the sections below.
+5. Start the dashboard with `pnpm dev`.
+6. Open `http://localhost:3000/ui-preview` to review synthetic screens without signing in.
+
+The app refuses non-loopback `LOCAL_DATABASE_URL` values. In Vercel deployments, set `VERCEL=1` (Vercel sets this automatically); the app then uses Nanogres workload identity rather than the local URL.
+
+## Perminister setup
+
+Register an invite-only consumer app for `jobatarium` and configure the local and deployed origins. Set these environment variables:
+
+- `PERMINISTER_URL`
+- `PERMINISTER_APP_CLIENT_ID`
+- `PERMINISTER_APP_CLIENT_SECRET`
+- `PERMINISTER_PRODUCT_ID=jobatarium`
+- `JOBATARIUM_APP_ORIGIN` (for example `http://localhost:3000` locally and your HTTPS origin in production)
+
+Register this exact redirect URI for each origin:
+
+```text
+{JOBATARIUM_APP_ORIGIN}/auth/perminister/callback
+```
+
+Create product actions for `jobatarium:jobs:read`, `jobatarium:jobs:submit`, `jobatarium:jobs:claim`, `jobatarium:jobs:report`, `jobatarium:jobs:manage`, `jobatarium:workers:manage`, `jobatarium:workers:heartbeat`, and `jobatarium:settings:manage`. Grant read and submit actions to organization members. Grant management actions to organization owners and admins. Worker service-principal keys are created with only claim, report, and worker heartbeat actions.
+
+Users must be invited to the Jobatarium product through Perminister. The app does not expose self-registration.
+
+## Nanogres PostgreSQL
+
+Create a dedicated `jobatarium` database and workload roles in Nanogres. Set `NANOGRES_ORGANIZATION_ID`, `NANOGRES_DATABASE`, `NANOGRES_RUNTIME_ROLE`, and `NANOGRES_MIGRATION_ROLE`. The runtime role needs normal table read/write access; the migration role needs permission to create tables and indexes. Set `NANOGRES_MIGRATION_OWNER_ROLE` if your Nanogres workflow requires a separate owner role. The app uses the Nanogres workload identity endpoint in `NANOGRES_IDENTITY_URL` and Vercel OIDC on deployed requests.
+
+Run `pnpm db:migrate` against the configured database before serving production traffic. Local migrations may use `LOCAL_DATABASE_URL`; migrations read `.env.local` automatically.
+
+## Private artifact storage
+
+Create a **new, private DigitalOcean Spaces bucket** for Jobatarium artifacts. Keep it separate from PostParticle. Set:
+
+- `ARTIFACTS_SPACES_ENDPOINT` (for example `https://nyc3.digitaloceanspaces.com`)
+- `ARTIFACTS_SPACES_REGION` (for example `nyc3`)
+- `ARTIFACTS_SPACES_BUCKET`
+- `ARTIFACTS_SPACES_ACCESS_KEY`
+- `ARTIFACTS_SPACES_SECRET_KEY`
+
+Configure bucket CORS to allow your dashboard origin, `PUT` requests, and the headers the browser sends for signed uploads. Add localhost only to the development bucket policy. The app transfers files directly through signed 8 MiB multipart URLs; files are capped at 1 GiB. The server-side credential is never sent to a browser. Set a bucket lifecycle rule to abort incomplete multipart uploads after one day as a backstop.
+
+## Local worker
+
+Register a worker from **Workers**. The dashboard provisions an organization-scoped Perminister integration key and downloads `jobatarium.worker.json`. The key is shown once; store the config on the machine that will execute jobs and keep it out of source control.
+
+```sh
+pnpm install
+pnpm worker
+```
+
+The default worker configuration runs `demo.echo`. Its `handlers` array is the local execution allowlist:
+
+```json
+[
+  { "kind": "demo.echo", "handler": "demo.echo" },
+  {
+    "kind": "ollama",
+    "handler": "ollama.generate",
+    "url": "http://localhost:11434",
+    "models": ["qwen3:8b"],
+    "defaultModel": "qwen3:8b"
+  },
+  {
+    "kind": "mcp",
+    "serverId": "notes",
+    "command": "node",
+    "args": ["./notes-mcp-server.mjs"],
+    "tools": [{ "handler": "mcp.notes.search", "tool": "search_notes" }]
+  }
+]
+```
+
+Ollama is restricted to a loopback URL and configured model names. MCP uses stdio and only the configured server command and tool names; job payloads provide tool arguments but cannot provide a command, server, or endpoint. The worker downloads input artifacts to a temporary directory and removes them after each run. Default concurrency is one; lease, heartbeat, concurrency, and poll settings can be changed in the local config.
+
+Rotate a worker credential from the dashboard when it needs replacement. Disabling a worker disables its Perminister integration and stops it claiming jobs.
+
+## Deploying to Vercel
+
+1. Add the environment variables from `.env.example` to the Vercel project. Set `JOBATARIUM_APP_ORIGIN` to the production HTTPS origin and configure the same Perminister callback.
+2. Configure Nanogres workload identity for the Vercel project and runtime/migration roles.
+3. Create the private Spaces bucket and set its CORS policy for the production origin.
+4. Set `CRON_SECRET`; `vercel.json` schedules the retention and artifact cleanup route once per day.
+5. Configure a Visitoring site key in `NEXT_PUBLIC_VISITORING_SITE_KEY` and, if needed, its tracker origin in `NEXT_PUBLIC_VISITORING_BASE_URL`.
+6. Run `pnpm db:migrate` with Nanogres migration-role environment before the first production deployment.
+
+`/api/health/live` checks process availability. `/api/health/ready` performs a database readiness query. The cron endpoint accepts Vercel's `Authorization: Bearer $CRON_SECRET` header.
+
+## Guardrails and checks
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm health
+```
+
+`pnpm health` runs Repnix repository checks. `/ui-preview` uses synthetic fixture data and returns not found outside local development. All queue and artifact API routes authorize each request through Perminister and enforce organization ownership in PostgreSQL.
