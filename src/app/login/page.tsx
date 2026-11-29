@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthCard, AuthShell, ThemeControl } from "panel-frame-ui";
+import { BrandMark } from "@/components/brand-mark";
 import { getPerministerConfig } from "@/lib/perminister";
 import { safeReturnTo } from "@/lib/perminister-sso";
 
@@ -30,7 +31,7 @@ export default async function LoginPage({
       <AuthShell
         brand={
           <Link href="/" className="login-brand">
-            <span className="brand-mark">J</span>
+            <BrandMark className="brand-mark" />
             <span>Jobatarium</span>
           </Link>
         }

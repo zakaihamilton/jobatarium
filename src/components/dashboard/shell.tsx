@@ -1,6 +1,7 @@
 import { DashboardShell, ThemeControl } from "panel-frame-ui";
 import { redirect } from "next/navigation";
 import { getCurrentSession, getSelectedOrganization } from "@/lib/perminister";
+import { BrandMark } from "@/components/brand-mark";
 import { Navigation } from "./navigation";
 import { OrganizationPicker } from "./organization-picker";
 
@@ -16,7 +17,7 @@ export async function DashboardFrame({ children }: { children: React.ReactNode }
     <DashboardShell
       brand={
         <span className="brand-lockup">
-          <span className="brand-mark">J</span>
+          <BrandMark className="brand-mark" />
           <span>Jobatarium</span>
         </span>
       }

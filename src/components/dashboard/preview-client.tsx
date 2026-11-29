@@ -3,6 +3,7 @@
 import { Badge, Card, PageHeader } from "panel-frame-ui";
 import { PreviewDropdown, PreviewToolbar } from "ui-preview-kit";
 import { useState } from "react";
+import { BrandMark } from "@/components/brand-mark";
 
 const screens = [
   { value: "overview", label: "Overview" },
@@ -78,7 +79,10 @@ export function PreviewClient() {
       <div className="preview-frame">
         <div className="preview-dashboard">
           <div className="preview-topbar">
-            <strong>Jobatarium</strong>
+            <strong className="preview-brand">
+              <BrandMark className="preview-brand-mark" />
+              Jobatarium
+            </strong>
             <span className="muted">Orchard Studio · Preview</span>
           </div>
           <div className="preview-content">
