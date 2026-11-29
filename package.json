@@ -23,7 +23,8 @@
     "health": "repnix check",
     "health:audit": "repnix audit",
     "health:dead-code": "knip",
-    "health:styles": "stylelint \"src/**/*.css\""
+    "health:styles": "stylelint \"src/**/*.css\"",
+    "openapi:generate": "node scripts/generate-openapi.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1146.0",
