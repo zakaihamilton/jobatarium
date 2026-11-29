@@ -1,2 +1,5 @@
+# Avoid dependency releases younger than Vercel's 24-hour supply-chain age check.
 overrides:
   sharp: 0.35.5
+  caniuse-lite: 1.0.30001828
+  cross-spawn: 7.0.6
