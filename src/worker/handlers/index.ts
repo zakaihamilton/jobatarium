@@ -84,8 +84,15 @@ function mapHandlers(configured: ConfiguredHandler[]) {
                 !Array.isArray(payload.arguments)
                   ? (payload.arguments as Record<string, unknown>)
                   : {},
-            });
-            if (result.isError) throw new Error("The configured MCP tool returned an error.");
+            }, { timeout: 6 * 60 * 60 * 1000 });
+            if (result.isError) {
+              const errorText = result.content
+                .filter((item) => item.type === "text")
+                .map((item) => item.text)
+                .filter(Boolean)
+                .join("\n");
+              throw new Error(errorText || "The configured MCP tool returned an error.");
+            }
             return { content: result.content, structuredContent: result.structuredContent ?? null };
           } finally {
             await client.close().catch(() => undefined);
