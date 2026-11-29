@@ -40,13 +40,19 @@ Register this exact redirect URI for each origin:
 {JOBATARIUM_APP_ORIGIN}/auth/perminister/callback
 ```
 
-Create product actions for `jobatarium:jobs:read`, `jobatarium:jobs:submit`, `jobatarium:jobs:claim`, `jobatarium:jobs:report`, `jobatarium:jobs:manage`, `jobatarium:workers:manage`, `jobatarium:workers:heartbeat`, and `jobatarium:settings:manage`. Grant read and submit actions to organization members. Grant management actions to organization owners and admins. Worker service-principal keys are created with only claim, report, and worker heartbeat actions.
+Define these exact action names in reusable product permission sets:
+
+- **Jobatarium Member:** `jobatarium:jobs:read`, `jobatarium:jobs:submit`.
+- **Jobatarium Admin:** member actions plus `jobatarium:jobs:manage`, `jobatarium:workers:manage`, and `jobatarium:settings:manage`.
+- Worker service-principal keys use only `jobatarium:jobs:claim`, `jobatarium:jobs:report`, and `jobatarium:workers:heartbeat`.
+
+Assign the member set to invited product members and the admin set to product owners or admins. The app creates worker keys with only the three worker actions; do not grant those actions to regular members.
 
 Users must be invited to the Jobatarium product through Perminister. The app does not expose self-registration.
 
 ## Nanogres PostgreSQL
 
-Create a dedicated `jobatarium` database and workload roles in Nanogres. Set `NANOGRES_ORGANIZATION_ID`, `NANOGRES_DATABASE`, `NANOGRES_RUNTIME_ROLE`, and `NANOGRES_MIGRATION_ROLE`. The runtime role needs normal table read/write access; the migration role needs permission to create tables and indexes. Set `NANOGRES_MIGRATION_OWNER_ROLE` if your Nanogres workflow requires a separate owner role. The app uses the Nanogres workload identity endpoint in `NANOGRES_IDENTITY_URL` and Vercel OIDC on deployed requests.
+Create a dedicated `jobatarium` database and workload roles in Nanogres. Set `NANOGRES_ORGANIZATION_ID`, `NANOGRES_DATABASE`, `NANOGRES_RUNTIME_ROLE`, and `NANOGRES_MIGRATION_ROLE`. The runtime role needs normal table read/write access; the migration role needs permission to create tables and indexes. Set `NANOGRES_MIGRATION_OWNER_ROLE` to the owner role Nanogres returns for the migration role. The migration script assumes that role before applying schema changes. The app uses the Nanogres workload identity endpoint in `NANOGRES_IDENTITY_URL` and Vercel OIDC on deployed requests.
 
 Run `pnpm db:migrate` against the configured database before serving production traffic. Local migrations may use `LOCAL_DATABASE_URL`; migrations read `.env.local` automatically.
 
