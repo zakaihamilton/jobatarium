@@ -67,5 +67,10 @@
     "ignoreBinaries": [
       "tsx"
     ]
+  },
+  "pnpm": {
+    "overrides": {
+      "sharp": "0.35.5"
+    }
   }
 }
