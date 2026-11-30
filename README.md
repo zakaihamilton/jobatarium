@@ -110,7 +110,7 @@ Rotate a worker credential from the dashboard when it needs replacement. Disabli
 3. Create the private Spaces bucket and set its CORS policy for the production origin.
 4. Set `CRON_SECRET`; `vercel.json` schedules the retention and artifact cleanup route once per day.
 5. Configure a Visitoring site key in `NEXT_PUBLIC_VISITORING_SITE_KEY` and, if needed, its tracker origin in `NEXT_PUBLIC_VISITORING_BASE_URL`.
-6. Run `pnpm db:migrate` with Nanogres migration-role environment before the first production deployment.
+6. Production Vercel builds apply pending schema migrations before building the app. Preview builds skip migrations.
 
 `/api/health/live` checks process availability. `/api/health/ready` performs a database readiness query. The cron endpoint accepts Vercel's `Authorization: Bearer $CRON_SECRET` header.
 
