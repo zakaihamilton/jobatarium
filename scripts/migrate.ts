@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
 try {
   process.loadEnvFile(".env.local");
@@ -23,15 +23,20 @@ try {
   await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version varchar(128) PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()
   )`);
-  const version = "0001_initial";
-  const existing = await client.query("SELECT 1 FROM schema_migrations WHERE version = $1", [
-    version,
-  ]);
-  if (!existing.rowCount) {
-    const sql = await readFile(
-      new URL("../src/db/migrations/0001_initial.sql", import.meta.url),
-      "utf8",
-    );
+  const migrationsUrl = new URL("../src/db/migrations/", import.meta.url);
+  const files = (await readdir(migrationsUrl))
+    .filter((file) => /^\d+_[a-z0-9_-]+\.sql$/i.test(file))
+    .sort();
+  for (const file of files) {
+    const version = file.slice(0, -4);
+    const existing = await client.query("SELECT 1 FROM schema_migrations WHERE version = $1", [
+      version,
+    ]);
+    if (existing.rowCount) {
+      process.stdout.write(`Already applied ${version}\n`);
+      continue;
+    }
+    const sql = await readFile(new URL(file, migrationsUrl), "utf8");
     await client.query("BEGIN");
     try {
       await client.query(sql);
@@ -42,8 +47,6 @@ try {
       await client.query("ROLLBACK");
       throw error;
     }
-  } else {
-    process.stdout.write(`Already applied ${version}\n`);
   }
 } finally {
   await client

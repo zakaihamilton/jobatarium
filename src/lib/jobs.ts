@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { DEFAULT_LEASE_SECONDS, DEFAULT_MAX_ATTEMPTS, retryDelayMs } from "./queue-policy";
 
-export type JobState = "queued" | "running" | "succeeded" | "failed";
+export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type JobActor = {
   organizationId: string;
   subjectId?: string;
@@ -20,6 +20,7 @@ export type JobRow = {
   result: Record<string, unknown> | null;
   progress: Record<string, unknown> | null;
   errorMessage: string | null;
+  cancelRequestedAt: string | null;
   attemptCount: number;
   maxAttempts: number;
   availableAt: string;
@@ -36,13 +37,57 @@ export type JobRow = {
 };
 
 const jobColumns = `id, organization_id AS "organizationId", handler, payload, state,
-  result, progress, error_message AS "errorMessage", attempt_count AS "attemptCount",
+  result, progress, error_message AS "errorMessage", cancel_requested_at AS "cancelRequestedAt",
+  attempt_count AS "attemptCount",
   max_attempts AS "maxAttempts", available_at AS "availableAt",
   lease_expires_at AS "leaseExpiresAt", target_worker_id AS "targetWorkerId",
   claimed_by_worker_id AS "claimedByWorkerId", created_at AS "createdAt",
   started_at AS "startedAt", updated_at AS "updatedAt", finished_at AS "finishedAt",
   terminal_at AS "terminalAt", created_by_subject_id AS "createdBySubjectId",
   created_by_principal_id AS "createdByPrincipalId"`;
+
+const MAX_STORED_LOG_ENTRIES = 80;
+const MAX_STORED_LOG_MESSAGE_LENGTH = 320;
+
+function redactWorkerLogMessage(message: string) {
+  return message
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]")
+    .replace(
+      /\b((?:[A-Za-z0-9_-]*(?:api[_-]?(?:key|token|secret)|client[_-]?(?:key|secret)|secret[_-]?access[_-]?key|access[_-]?key|secret[_-]?key|password|token)[A-Za-z0-9_-]*)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+      "$1[REDACTED]",
+    )
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED]")
+    .replace(/\b[a-f0-9]{40,}\b/gi, "[REDACTED]")
+    .replace(/https?:\/\/[^/\s:@]+:[^/\s@]+@/gi, "https://[REDACTED]@")
+    .slice(0, MAX_STORED_LOG_MESSAGE_LENGTH);
+}
+
+function normalizeWorkerProgress(progress: Record<string, unknown>) {
+  const normalized = { ...progress };
+  if (Array.isArray(progress.logs)) {
+    normalized.logs = progress.logs
+      .filter(
+        (entry): entry is Record<string, unknown> =>
+          typeof entry === "object" && entry !== null && !Array.isArray(entry),
+      )
+      .slice(-MAX_STORED_LOG_ENTRIES)
+      .map((entry) => {
+        const timestamp =
+          typeof entry.timestamp === "string" && !Number.isNaN(Date.parse(entry.timestamp))
+            ? new Date(entry.timestamp).toISOString()
+            : new Date().toISOString();
+        const level = ["debug", "info", "warn", "error"].includes(String(entry.level))
+          ? String(entry.level)
+          : "info";
+        return {
+          timestamp,
+          level,
+          message: typeof entry.message === "string" ? redactWorkerLogMessage(entry.message) : "",
+        };
+      });
+  }
+  return normalized;
+}
 
 async function inTransaction<T>(pool: Pool, run: (client: PoolClient) => Promise<T>) {
   const client = await pool.connect();
@@ -192,7 +237,7 @@ export async function retryJob(pool: Pool, organizationId: string, jobId: string
   const result = await pool.query<JobRow>(
     `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
        result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
-       claimed_by_worker_id = NULL, finished_at = NULL, terminal_at = NULL,
+       claimed_by_worker_id = NULL, cancel_requested_at = NULL, finished_at = NULL, terminal_at = NULL,
        max_attempts = max_attempts + $3, updated_at = now()
      WHERE organization_id = $1 AND id = $2 AND state = 'failed'
      RETURNING ${jobColumns}`,
@@ -204,6 +249,64 @@ export async function retryJob(pool: Pool, organizationId: string, jobId: string
     [jobId],
   );
   return result.rows[0];
+}
+
+export async function restartJob(pool: Pool, organizationId: string, jobId: string) {
+  const result = await pool.query<JobRow>(
+    `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
+       result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
+       claimed_by_worker_id = NULL, cancel_requested_at = NULL, started_at = NULL,
+       finished_at = NULL, terminal_at = NULL,
+       max_attempts = max_attempts + $3, updated_at = now()
+     WHERE organization_id = $1 AND id = $2 AND state IN ('succeeded', 'cancelled')
+     RETURNING ${jobColumns}`,
+    [organizationId, jobId, DEFAULT_MAX_ATTEMPTS],
+  );
+  if (!result.rows[0]) return null;
+  await pool.query(
+    `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'restarted', 'Job restarted as a new run')`,
+    [jobId],
+  );
+  return result.rows[0];
+}
+
+export async function requestJobStop(pool: Pool, organizationId: string, jobId: string) {
+  return inTransaction(pool, async (client) => {
+    const current = await client.query<JobRow>(
+      `SELECT ${jobColumns} FROM jobs WHERE organization_id = $1 AND id = $2 FOR UPDATE`,
+      [organizationId, jobId],
+    );
+    const job = current.rows[0];
+    if (!job || !["queued", "running"].includes(job.state)) return null;
+
+    if (job.state === "queued") {
+      const stopped = await client.query<JobRow>(
+        `UPDATE jobs SET state = 'cancelled', cancel_requested_at = now(),
+           lease_expires_at = NULL, lease_token_hash = NULL, claimed_by_worker_id = NULL,
+           error_message = NULL, finished_at = now(), terminal_at = now(), updated_at = now()
+         WHERE organization_id = $1 AND id = $2 RETURNING ${jobColumns}`,
+        [organizationId, jobId],
+      );
+      await client.query(
+        `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'cancelled', 'Job stopped before it started')`,
+        [jobId],
+      );
+      return stopped.rows[0] ?? null;
+    }
+
+    const requested = await client.query<JobRow>(
+      `UPDATE jobs SET cancel_requested_at = COALESCE(cancel_requested_at, now()), updated_at = now()
+       WHERE organization_id = $1 AND id = $2 RETURNING ${jobColumns}`,
+      [organizationId, jobId],
+    );
+    if (!job.cancelRequestedAt) {
+      await client.query(
+        `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'stop_requested', 'Stop requested for running job')`,
+        [jobId],
+      );
+    }
+    return requested.rows[0] ?? null;
+  });
 }
 
 export async function workerForActor(pool: Pool, actor: JobActor) {
@@ -227,28 +330,47 @@ export async function claimJob(
   const leaseToken = randomBytes(32).toString("base64url");
   const leaseTokenHash = createHash("sha256").update(leaseToken).digest("hex");
   return inTransaction(pool, async (client) => {
-    const expired = await client.query<{ id: string; attemptCount: number; maxAttempts: number }>(
-      `UPDATE jobs SET state = CASE WHEN attempt_count >= max_attempts THEN 'failed' ELSE 'queued' END,
-         available_at = CASE WHEN attempt_count >= max_attempts THEN available_at
+    const expired = await client.query<{
+      id: string;
+      attemptCount: number;
+      maxAttempts: number;
+      cancelRequestedAt: string | null;
+    }>(
+      `UPDATE jobs SET state = CASE
+           WHEN cancel_requested_at IS NOT NULL THEN 'cancelled'
+           WHEN attempt_count >= max_attempts THEN 'failed' ELSE 'queued' END,
+         available_at = CASE WHEN cancel_requested_at IS NOT NULL OR attempt_count >= max_attempts THEN available_at
            ELSE now() + LEAST(300000, 5000 * power(2, GREATEST(0, attempt_count - 1)))::double precision * interval '1 millisecond' END,
-         error_message = 'Worker lease expired.', lease_expires_at = NULL, lease_token_hash = NULL,
+         error_message = CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE 'Worker lease expired.' END,
+         lease_expires_at = NULL, lease_token_hash = NULL,
          claimed_by_worker_id = NULL, updated_at = now(),
-         terminal_at = CASE WHEN attempt_count >= max_attempts THEN now() ELSE NULL END,
-         finished_at = CASE WHEN attempt_count >= max_attempts THEN now() ELSE NULL END
+         terminal_at = CASE WHEN cancel_requested_at IS NOT NULL OR attempt_count >= max_attempts THEN now() ELSE NULL END,
+         finished_at = CASE WHEN cancel_requested_at IS NOT NULL OR attempt_count >= max_attempts THEN now() ELSE NULL END
        WHERE organization_id = $1 AND state = 'running' AND lease_expires_at < now()
-       RETURNING id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts"`,
+       RETURNING id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts",
+         cancel_requested_at AS "cancelRequestedAt"`,
       [actor.organizationId],
     );
     for (const row of expired.rows) {
+      const cancelled = Boolean(row.cancelRequestedAt);
       await client.query(
-        `UPDATE job_attempts SET state = 'lease_expired', error_message = 'Worker lease expired.', finished_at = now()
+        `UPDATE job_attempts SET state = $2, error_message = $3, finished_at = now()
          WHERE job_id = $1 AND state = 'running'`,
-        [row.id],
+        [
+          row.id,
+          cancelled ? "cancelled" : "lease_expired",
+          cancelled ? null : "Worker lease expired.",
+        ],
       );
       await client.query(
-        `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'lease_expired',
-          'Worker lease expired', jsonb_build_object('retrying', $2::boolean))`,
-        [row.id, row.attemptCount < row.maxAttempts],
+        `INSERT INTO job_events (job_id, event_type, message, details)
+         VALUES ($1, $2, $3, jsonb_build_object('retrying', $4::boolean))`,
+        [
+          row.id,
+          cancelled ? "cancelled" : "lease_expired",
+          cancelled ? "Job stopped after the worker lease expired" : "Worker lease expired",
+          !cancelled && row.attemptCount < row.maxAttempts,
+        ],
       );
     }
     const selected = await client.query<{ id: string }>(
@@ -270,7 +392,7 @@ export async function claimJob(
     const claimed = await client.query<JobRow>(
       `UPDATE jobs SET state = 'running', attempt_count = attempt_count + 1, started_at = COALESCE(started_at, now()),
         lease_expires_at = now() + ($2::int * interval '1 second'), lease_token_hash = $3,
-        claimed_by_worker_id = $4, progress = NULL, updated_at = now()
+        claimed_by_worker_id = $4, progress = NULL, cancel_requested_at = NULL, updated_at = now()
        WHERE id = $1 RETURNING ${jobColumns}`,
       [selected.rows[0].id, leaseSeconds, leaseTokenHash, workerId],
     );
@@ -305,7 +427,8 @@ async function lockLeasedJob(
 ) {
   const hash = createHash("sha256").update(leaseToken).digest("hex");
   const result = await client.query(
-    `SELECT id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts" FROM jobs WHERE id = $1 AND organization_id = $2
+    `SELECT id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts",
+       cancel_requested_at AS "cancelRequestedAt" FROM jobs WHERE id = $1 AND organization_id = $2
        AND state = 'running' AND claimed_by_worker_id = $3 AND lease_expires_at > now() AND lease_token_hash = $4
        FOR UPDATE`,
     [jobId, organizationId, workerId, hash],
@@ -344,15 +467,16 @@ export async function reportProgress(
     const job = await lockLeasedJob(client, organizationId, jobId, workerId, leaseToken);
     if (!job) return false;
     const safeLeaseSeconds = Math.max(15, Math.min(300, Math.trunc(leaseSeconds)));
+    const safeProgress = normalizeWorkerProgress(progress);
     await client.query(
       `UPDATE jobs SET progress = $2::jsonb, lease_expires_at = now() + ($3::int * interval '1 second'), updated_at = now() WHERE id = $1`,
-      [jobId, JSON.stringify(progress), safeLeaseSeconds],
+      [jobId, JSON.stringify(safeProgress), safeLeaseSeconds],
     );
     await client.query(
       `UPDATE job_attempts SET progress = $2::jsonb WHERE job_id = $1 AND attempt_number = $3`,
-      [jobId, JSON.stringify(progress), job.attemptCount],
+      [jobId, JSON.stringify(safeProgress), job.attemptCount],
     );
-    return true;
+    return { cancelRequested: Boolean(job.cancelRequestedAt) };
   });
 }
 
@@ -363,9 +487,10 @@ export async function finishJob(
     jobId: string;
     workerId: string;
     leaseToken: string;
-    state: "succeeded" | "failed";
+    state: "succeeded" | "failed" | "cancelled";
     result?: Record<string, unknown>;
     errorMessage?: string;
+    progress?: Record<string, unknown>;
     outputArtifactIds?: string[];
     retryBaseMs?: number;
   },
@@ -379,34 +504,50 @@ export async function finishJob(
       input.leaseToken,
     );
     if (!job) return null;
-    const canRetry = input.state === "failed" && Number(job.attemptCount) < Number(job.maxAttempts);
+    const state = job.cancelRequestedAt ? "cancelled" : input.state;
+    const canRetry = state === "failed" && Number(job.attemptCount) < Number(job.maxAttempts);
     const delay = retryDelayMs(Number(job.attemptCount), input.retryBaseMs);
     const queued = canRetry;
-    const nextState: JobState = input.state === "failed" && queued ? "queued" : input.state;
+    const nextState: JobState = state === "failed" && queued ? "queued" : state;
+    const resultValue =
+      state === "cancelled"
+        ? { cancelled: true, message: "Job stopped by request." }
+        : (input.result ?? null);
+    const errorMessage = state === "failed" ? (input.errorMessage ?? null) : null;
+    const safeProgress = input.progress ? normalizeWorkerProgress(input.progress) : null;
     const result = await client.query<JobRow>(
       `UPDATE jobs SET state = $2, result = $3::jsonb, error_message = $4,
-        available_at = CASE WHEN $5 THEN now() + ($6::int * interval '1 millisecond') ELSE available_at END,
+        progress = COALESCE($5::jsonb, progress),
+        available_at = CASE WHEN $6 THEN now() + ($7::int * interval '1 millisecond') ELSE available_at END,
         lease_expires_at = NULL, lease_token_hash = NULL, claimed_by_worker_id = NULL,
-        finished_at = CASE WHEN $5 THEN NULL ELSE now() END,
-        terminal_at = CASE WHEN $5 THEN NULL ELSE now() END, updated_at = now()
+        finished_at = CASE WHEN $6 THEN NULL ELSE now() END,
+        terminal_at = CASE WHEN $6 THEN NULL ELSE now() END, updated_at = now()
        WHERE id = $1 RETURNING ${jobColumns}`,
       [
         input.jobId,
         nextState,
-        JSON.stringify(input.result ?? null),
-        input.errorMessage ?? null,
+        JSON.stringify(resultValue),
+        errorMessage,
+        safeProgress ? JSON.stringify(safeProgress) : null,
         queued,
         delay,
       ],
     );
-    const attemptState = input.state === "succeeded" ? "succeeded" : "failed";
+    const attemptState = state;
     await client.query(
-      `UPDATE job_attempts SET state = $3, error_message = $4, finished_at = now()
+      `UPDATE job_attempts SET state = $3, error_message = $4,
+         progress = COALESCE($5::jsonb, progress), finished_at = now()
        WHERE job_id = $1 AND attempt_number = $2`,
-      [input.jobId, job.attemptCount, attemptState, input.errorMessage ?? null],
+      [
+        input.jobId,
+        job.attemptCount,
+        attemptState,
+        errorMessage,
+        safeProgress ? JSON.stringify(safeProgress) : null,
+      ],
     );
     const outputIds = [...new Set(input.outputArtifactIds ?? [])];
-    if (outputIds.length && input.state === "succeeded") {
+    if (outputIds.length && state === "succeeded") {
       const attached = await client.query(
         `UPDATE artifacts SET uploaded_by_worker_id = $2
          WHERE organization_id = $3 AND id = ANY($4::uuid[]) AND direction = 'output'
@@ -420,10 +561,12 @@ export async function finishJob(
       `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, $2, $3, jsonb_build_object('retrying', $4::boolean))`,
       [
         input.jobId,
-        input.state,
-        input.state === "succeeded"
+        state,
+        state === "succeeded"
           ? "Job completed"
-          : (input.errorMessage?.slice(0, 500) ?? "Job failed"),
+          : state === "cancelled"
+            ? "Job stopped"
+            : (errorMessage?.slice(0, 500) ?? "Job failed"),
         queued,
       ],
     );

@@ -1,9 +1,8 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
-import { apiError, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
+import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
 import { reportProgress, workerForActor } from "@/lib/jobs";
 import { authorizeRequest } from "@/lib/perminister";
-import { isJsonObject } from "@/lib/api-response";
 import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
 
 export const runtime = "nodejs";
@@ -32,7 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ jobId:
   const { jobId } = await context.params;
   if (!worker) return apiError("This worker is not registered or is disabled.", 403);
   const leaseSeconds = Number(body.leaseSeconds ?? 60);
-  const ok = await reportProgress(
+  const report = await reportProgress(
     pool,
     organizationId,
     jobId,
@@ -41,9 +40,13 @@ export async function POST(request: Request, context: { params: Promise<{ jobId:
     body.progress as Record<string, unknown>,
     leaseSeconds,
   );
-  if (!ok) return apiError("The job lease is invalid or expired.", 409);
+  if (!report) return apiError("The job lease is invalid or expired.", 409);
   return Response.json(
-    { acknowledged: true, leaseExpiresInSeconds: Math.max(15, Math.min(300, leaseSeconds)) },
+    {
+      acknowledged: true,
+      cancelRequested: report.cancelRequested,
+      leaseExpiresInSeconds: Math.max(15, Math.min(300, leaseSeconds)),
+    },
     { headers: NO_STORE_HEADERS },
   );
 }

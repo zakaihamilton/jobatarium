@@ -62,6 +62,14 @@ export default async function ApiGuidePage() {
               </dt>
               <dd>Retry a failed job you submitted; admins can retry any failed job.</dd>
               <dt>
+                <code>POST /api/jobs/:jobId/stop</code>
+              </dt>
+              <dd>Stop a queued job or request cancellation of a running job.</dd>
+              <dt>
+                <code>POST /api/jobs/:jobId/restart</code>
+              </dt>
+              <dd>Start a fresh run for a succeeded or cancelled job.</dd>
+              <dt>
                 <code>POST /api/worker/jobs/claim</code>
               </dt>
               <dd>Claim the next compatible job with a renewable lease.</dd>
@@ -77,6 +85,10 @@ export default async function ApiGuidePage() {
                 <code>POST /api/worker/jobs/:jobId/fail</code>
               </dt>
               <dd>Report failure and schedule a retry when attempts remain.</dd>
+              <dt>
+                <code>POST /api/worker/jobs/:jobId/cancel</code>
+              </dt>
+              <dd>Report that a worker stopped a job after a cancellation request.</dd>
             </dl>
           </div>
         </Card>

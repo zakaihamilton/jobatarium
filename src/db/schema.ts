@@ -45,6 +45,7 @@ export const jobs = pgTable(
     result: jsonb("result").$type<Record<string, unknown> | null>(),
     progress: jsonb("progress").$type<Record<string, unknown> | null>(),
     errorMessage: text("error_message"),
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
     attemptCount: integer("attempt_count").notNull().default(0),
     maxAttempts: integer("max_attempts").notNull().default(5),
     availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),

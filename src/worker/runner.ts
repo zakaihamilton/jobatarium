@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { createHandlerRegistry, type LocalArtifact } from "./handlers";
 import type { WorkerConfig } from "./config";
+import { createHandlerRegistry, type LocalArtifact } from "./handlers";
 
 type WorkerJob = {
   job: { id: string; handler: string; payload: Record<string, unknown>; attemptCount: number };
@@ -19,6 +19,50 @@ type WorkerJob = {
     downloadUrl: string;
   }>;
 };
+
+type WorkerLogLevel = "info" | "warn" | "error";
+type WorkerLogEntry = { timestamp: string; level: WorkerLogLevel; message: string };
+const MAX_WORKER_LOG_ENTRIES = 60;
+const MAX_WORKER_LOG_MESSAGE_LENGTH = 280;
+
+function redactWorkerLog(message: string) {
+  return message
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]")
+    .replace(
+      /\b((?:[A-Za-z0-9_-]*(?:api[_-]?(?:key|token|secret)|client[_-]?(?:key|secret)|secret[_-]?access[_-]?key|access[_-]?key|secret[_-]?key|password|token)[A-Za-z0-9_-]*)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+      "$1[REDACTED]",
+    )
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED]")
+    .replace(/\b[a-f0-9]{40,}\b/gi, "[REDACTED]")
+    .replace(/https?:\/\/[^/\s:@]+:[^/\s@]+@/gi, "https://[REDACTED]@")
+    .slice(0, MAX_WORKER_LOG_MESSAGE_LENGTH);
+}
+
+function logHandlerSummary(
+  result: Record<string, unknown>,
+  log: (level: WorkerLogLevel, message: string) => void,
+) {
+  const candidate = result.structuredContent;
+  const summary =
+    typeof candidate === "object" && candidate !== null && !Array.isArray(candidate)
+      ? (candidate as Record<string, unknown>)
+      : result;
+  if (typeof summary.status === "string") log("info", `Handler status: ${summary.status}.`);
+  if (Array.isArray(summary.steps)) {
+    for (const step of summary.steps) {
+      if (typeof step !== "object" || step === null || Array.isArray(step)) continue;
+      const values = step as Record<string, unknown>;
+      if (typeof values.name === "string" && typeof values.status === "string") {
+        log("info", `Step ${values.name}: ${values.status}.`);
+      }
+    }
+    return;
+  }
+  const keys = Object.keys(summary)
+    .filter((key) => key !== "sourceKey")
+    .slice(0, 8);
+  if (keys.length) log("info", `Handler returned fields: ${keys.join(", ")}.`);
+}
 
 function apiEndpoint(config: WorkerConfig, path: string) {
   return new URL(path, config.apiUrl.endsWith("/") ? config.apiUrl : `${config.apiUrl}/`);
@@ -59,13 +103,20 @@ async function requestJson(
   return parsed as Record<string, unknown> | null;
 }
 
-async function downloadArtifacts(claim: WorkerJob) {
+async function downloadArtifacts(
+  claim: WorkerJob,
+  signal: AbortSignal,
+  log: (level: WorkerLogLevel, message: string) => void,
+) {
   const directory = await mkdtemp(join(tmpdir(), "jobatarium-"));
   try {
     const artifacts: LocalArtifact[] = [];
+    log("info", `Downloading ${claim.inputArtifacts.length} input artifact(s).`);
     for (const artifact of claim.inputArtifacts) {
+      if (signal.aborted) throw new Error("Job stop requested.");
+      log("info", `Downloading ${artifact.fileName} (${artifact.sizeBytes} bytes).`);
       const response = await fetch(artifact.downloadUrl, {
-        signal: AbortSignal.timeout(30 * 60_000),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30 * 60_000)]),
       });
       if (!response.ok || !response.body)
         throw new Error(`Could not download input artifact ${artifact.id}.`);
@@ -73,6 +124,7 @@ async function downloadArtifacts(claim: WorkerJob) {
       await pipeline(
         Readable.fromWeb(response.body as never),
         createWriteStream(filename, { flags: "wx" }),
+        { signal },
       );
       artifacts.push({
         id: artifact.id,
@@ -81,6 +133,7 @@ async function downloadArtifacts(claim: WorkerJob) {
         sizeBytes: artifact.sizeBytes,
         path: filename,
       });
+      log("info", `Downloaded ${artifact.fileName}.`);
     }
     return { directory, artifacts };
   } catch (error) {
@@ -96,6 +149,8 @@ async function runOne(
     (context: {
       payload: Record<string, unknown>;
       artifacts: LocalArtifact[];
+      signal: AbortSignal;
+      log: (level: WorkerLogLevel, message: string) => void;
     }) => Promise<Record<string, unknown>>
   >,
   claim: WorkerJob,
@@ -104,39 +159,85 @@ async function runOne(
   const apiPath = `/api/worker/jobs/${encodeURIComponent(jobId)}`;
   let files: Awaited<ReturnType<typeof downloadArtifacts>> | null = null;
   let heartbeatBusy = false;
+  const abortController = new AbortController();
+  const logs: WorkerLogEntry[] = [];
+  const log = (level: WorkerLogLevel, message: string) => {
+    logs.push({ timestamp: new Date().toISOString(), level, message: redactWorkerLog(message) });
+    if (logs.length > MAX_WORKER_LOG_ENTRIES) {
+      logs.splice(8, logs.length - MAX_WORKER_LOG_ENTRIES);
+    }
+    const writer = level === "error" ? process.stderr : process.stdout;
+    writer.write(`[worker:${jobId}] ${level}: ${logs.at(-1)?.message ?? ""}\n`);
+  };
+  const progress = (phase: string) => ({
+    phase,
+    attempt: claim.job.attemptCount,
+    logs,
+  });
   const heartbeat = setInterval(() => {
     if (heartbeatBusy) return;
     heartbeatBusy = true;
     void requestJson(config, `${apiPath}/heartbeat`, "POST", {
       leaseToken: claim.leaseToken,
       leaseSeconds: config.leaseSeconds,
-      progress: { phase: "running", attempt: claim.job.attemptCount },
+      progress: progress("running"),
     })
-      .catch((error) =>
-        process.stderr.write(
-          `[worker] heartbeat for ${jobId} failed: ${String(error).slice(0, 240)}\n`,
-        ),
-      )
+      .then((response) => {
+        if (response?.cancelRequested === true && !abortController.signal.aborted) {
+          log("warn", "Stop requested; stopping the active handler.");
+          abortController.abort();
+        }
+      })
+      .catch((error) => log("warn", `Heartbeat failed: ${String(error)}`))
       .finally(() => {
         heartbeatBusy = false;
       });
   }, config.heartbeatSeconds * 1000);
   heartbeat.unref();
   try {
-    files = await downloadArtifacts(claim);
+    log("info", `Attempt ${claim.job.attemptCount} started for ${claim.job.handler}.`);
+    files = await downloadArtifacts(claim, abortController.signal, log);
     const handler = registry.get(claim.job.handler);
     if (!handler) throw new Error(`No local handler is configured for ${claim.job.handler}.`);
-    const result = await handler({ payload: claim.job.payload, artifacts: files.artifacts });
+    log("info", `Starting handler ${claim.job.handler}.`);
+    const result = await handler({
+      payload: claim.job.payload,
+      artifacts: files.artifacts,
+      signal: abortController.signal,
+      log,
+    });
+    if (abortController.signal.aborted) throw new Error("Job stop requested.");
+    logHandlerSummary(result, log);
+    log("info", "Handler finished; reporting the result.");
     await requestJson(config, `${apiPath}/complete`, "POST", {
       leaseToken: claim.leaseToken,
       result,
+      progress: progress("completed"),
     });
     process.stdout.write(`[worker] completed job ${jobId} (${claim.job.handler})\n`);
   } catch (error) {
+    const cancelled = abortController.signal.aborted;
     const message = error instanceof Error ? error.message : "Local handler failed.";
+    log(
+      cancelled ? "warn" : "error",
+      cancelled ? "Job stopped by request." : `Job failed: ${message}`,
+    );
+    if (cancelled) {
+      await requestJson(config, `${apiPath}/cancel`, "POST", {
+        leaseToken: claim.leaseToken,
+        progress: progress("cancelled"),
+      }).catch((reportError) =>
+        process.stderr.write(
+          `[worker] could not report cancellation for ${jobId}: ${String(reportError).slice(0, 240)}\n`,
+        ),
+      );
+      process.stdout.write(`[worker] stopped job ${jobId} (${claim.job.handler})\n`);
+      return;
+    }
     await requestJson(config, `${apiPath}/fail`, "POST", {
       leaseToken: claim.leaseToken,
       errorMessage: message.slice(0, 4000),
+      progress: progress("failed"),
     }).catch((reportError) =>
       process.stderr.write(
         `[worker] could not report failure for ${jobId}: ${String(reportError).slice(0, 240)}\n`,

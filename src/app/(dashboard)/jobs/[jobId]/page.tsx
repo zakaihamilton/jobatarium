@@ -1,14 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, PageHeader } from "panel-frame-ui";
+import { Badge, Card, PageHeader, Tooltip } from "panel-frame-ui";
 import { ArtifactDownload } from "@/components/jobs/artifact-download";
-import { RetryButton } from "@/components/jobs/retry-button";
+import { JobActions } from "@/components/jobs/job-actions";
+import { JobAutoRefresh } from "@/components/jobs/job-auto-refresh";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
-import { getJobDetail } from "@/lib/jobs";
 import { requireDashboardContext } from "@/lib/dashboard-context";
+import { getJobDetail } from "@/lib/jobs";
 
 export const metadata = { title: "Job details" };
+
+type WorkerLog = { timestamp: string; level: string; message: string };
+
+function readWorkerLogs(progress: unknown): WorkerLog[] {
+  if (typeof progress !== "object" || progress === null || Array.isArray(progress)) return [];
+  const logs = (progress as Record<string, unknown>).logs;
+  if (!Array.isArray(logs)) return [];
+  return logs.filter(
+    (entry): entry is WorkerLog =>
+      typeof entry === "object" &&
+      entry !== null &&
+      !Array.isArray(entry) &&
+      typeof (entry as Record<string, unknown>).timestamp === "string" &&
+      typeof (entry as Record<string, unknown>).level === "string" &&
+      typeof (entry as Record<string, unknown>).message === "string",
+  );
+}
 
 export default async function JobDetailPage({ params }: { params: Promise<{ jobId: string }> }) {
   const [{ organization }, { jobId }] = await Promise.all([requireDashboardContext(), params]);
@@ -32,9 +50,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
         </div>
         <div className="page-actions">
           <StatusBadge status={job.state} />
-          {job.state === "failed" ? <RetryButton jobId={job.id} /> : null}
+          <JobActions
+            jobId={job.id}
+            state={job.state}
+            cancelRequested={Boolean(job.cancelRequestedAt)}
+          />
         </div>
       </div>
+      <JobAutoRefresh active={job.state === "queued" || job.state === "running"} />
       <div className="detail-grid">
         <div className="page-stack">
           <Card className="panel-card">
@@ -68,6 +91,79 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
                 <div className="empty-note">No result yet.</div>
               )}
             </div>
+          </Card>
+          <Card className="panel-card worker-logs-card">
+            <div className="panel-heading">
+              <div>
+                <h2>Worker logs</h2>
+                <p>Activity captured for each attempt</p>
+              </div>
+              <Tooltip
+                content="Logs are saved per attempt, refreshed while a job is running, and sanitized before storage."
+                label="About worker logs"
+                placement="left"
+              >
+                <Badge>{job.attempts.length} attempts</Badge>
+              </Tooltip>
+            </div>
+            {job.attempts.length ? (
+              <div className="worker-attempts">
+                {job.attempts.map((attempt, index) => {
+                  const logs = readWorkerLogs(attempt.progress);
+                  return (
+                    <details
+                      className="worker-attempt"
+                      key={attempt.id}
+                      open={index === 0 && attempt.state === "running"}
+                    >
+                      <summary className="worker-attempt-summary">
+                        <span className="worker-attempt-heading">
+                          <strong>Attempt {attempt.attemptNumber}</strong>
+                          <StatusBadge status={attempt.state} />
+                        </span>
+                        <small>
+                          {new Date(attempt.startedAt).toLocaleString()}
+                          {attempt.finishedAt
+                            ? ` · finished ${new Date(attempt.finishedAt).toLocaleTimeString()}`
+                            : " · in progress"}
+                        </small>
+                        <span className="worker-log-count">
+                          {logs.length} {logs.length === 1 ? "entry" : "entries"}
+                        </span>
+                      </summary>
+                      <div className="worker-log-content">
+                        {logs.length ? (
+                          <ol className="worker-log-list">
+                            {logs.map((log) => (
+                              <li
+                                className="worker-log-item"
+                                key={`${log.timestamp}-${log.level}-${log.message}`}
+                              >
+                                <time dateTime={log.timestamp}>
+                                  {new Date(log.timestamp).toLocaleTimeString()}
+                                </time>
+                                <span className={`worker-log-level ${log.level}`}>{log.level}</span>
+                                <p>{log.message}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        ) : (
+                          <p className="empty-note">
+                            {attempt.state === "running"
+                              ? "Logs will appear as the worker reports progress."
+                              : "No log entries were recorded for this attempt."}
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="empty-note">
+                Worker logs will appear after the first attempt starts.
+              </div>
+            )}
           </Card>
           <Card className="panel-card">
             <div className="panel-heading">
