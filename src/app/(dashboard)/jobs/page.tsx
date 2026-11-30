@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Card, PageHeader } from "panel-frame-ui";
-import { getPool } from "@/db";
 import { StatusBadge } from "@/components/jobs/status-badge";
+import { getPool } from "@/db";
 import { requireDashboardContext } from "@/lib/dashboard-context";
-import { listJobs, type JobState } from "@/lib/jobs";
+import { type JobState, listJobs } from "@/lib/jobs";
 
 export const metadata = { title: "Jobs" };
 
@@ -14,16 +14,20 @@ export default async function JobsPage({
 }) {
   const [{ organization }, params] = await Promise.all([requireDashboardContext(), searchParams]);
   const rawState = Array.isArray(params.state) ? params.state[0] : params.state;
-  const state: JobState | undefined = ["queued", "running", "succeeded", "failed"].includes(
-    rawState ?? "",
-  )
+  const state: JobState | undefined = [
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled",
+  ].includes(rawState ?? "")
     ? (rawState as JobState)
     : undefined;
   const result = await listJobs(await getPool(), organization.organizationId, {
     state,
     limit: 100,
   });
-  const filters = ["all", "queued", "running", "succeeded", "failed"];
+  const filters = ["all", "queued", "running", "succeeded", "failed", "cancelled"];
   return (
     <div className="page-stack">
       <div className="page-header-row">

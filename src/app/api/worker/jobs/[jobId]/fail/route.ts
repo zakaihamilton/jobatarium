@@ -1,6 +1,6 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
-import { apiError, NO_STORE_HEADERS, readJson, isJsonObject } from "@/lib/api-response";
+import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
 import { finishJob, workerForActor } from "@/lib/jobs";
 import { authorizeRequest } from "@/lib/perminister";
 import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
@@ -10,14 +10,15 @@ export const runtime = "nodejs";
 export async function POST(request: Request, context: { params: Promise<{ jobId: string }> }) {
   let body: unknown;
   try {
-    body = await readJson(request, 16 * 1024);
+    body = await readJson(request, 32 * 1024);
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
   }
   if (
     !isJsonObject(body) ||
     typeof body.leaseToken !== "string" ||
-    typeof body.errorMessage !== "string"
+    typeof body.errorMessage !== "string" ||
+    !isJsonObject(body.progress ?? {})
   )
     return apiError("Provide a leaseToken and errorMessage.");
   const organizationId = await resolveOrganizationId(request, body);
@@ -37,6 +38,7 @@ export async function POST(request: Request, context: { params: Promise<{ jobId:
     leaseToken: body.leaseToken,
     state: "failed",
     errorMessage: body.errorMessage.slice(0, 4000),
+    progress: (body.progress ?? {}) as Record<string, unknown>,
   });
   if (!job) return apiError("The job lease is invalid or expired.", 409);
   return Response.json({ job }, { headers: NO_STORE_HEADERS });

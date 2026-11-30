@@ -1,6 +1,6 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
-import { apiError, NO_STORE_HEADERS, readJson, isJsonObject } from "@/lib/api-response";
+import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
 import { finishJob, workerForActor } from "@/lib/jobs";
 import { authorizeRequest } from "@/lib/perminister";
 import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
@@ -41,6 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ jobId:
       leaseToken: body.leaseToken,
       state: "succeeded",
       result: body.result as Record<string, unknown>,
+      ...(isJsonObject(body.progress) ? { progress: body.progress } : {}),
       outputArtifactIds: outputArtifactIds as string[],
     });
     if (!job) return apiError("The job lease is invalid or expired.", 409);

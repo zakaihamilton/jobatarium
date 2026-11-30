@@ -1,10 +1,9 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
-import { apiError, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
+import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
 import { createJob, listJobs } from "@/lib/jobs";
 import { authorizeRequest } from "@/lib/perminister";
 import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
-import { isJsonObject } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 
@@ -15,8 +14,8 @@ export async function GET(request: Request) {
   if (isResponse(actor)) return actor;
   const url = new URL(request.url);
   const rawState = url.searchParams.get("state");
-  const state = ["queued", "running", "succeeded", "failed"].includes(rawState ?? "")
-    ? (rawState as "queued" | "running" | "succeeded" | "failed")
+  const state = ["queued", "running", "succeeded", "failed", "cancelled"].includes(rawState ?? "")
+    ? (rawState as "queued" | "running" | "succeeded" | "failed" | "cancelled")
     : undefined;
   const limit = Number(url.searchParams.get("limit") ?? 30);
   const result = await listJobs(await getPool(), actor.organizationId, {
