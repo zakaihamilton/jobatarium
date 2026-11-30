@@ -247,7 +247,7 @@ export async function claimJob(
       );
       await client.query(
         `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'lease_expired',
-          'Worker lease expired', jsonb_build_object('retrying', $2))`,
+          'Worker lease expired', jsonb_build_object('retrying', $2::boolean))`,
         [row.id, row.attemptCount < row.maxAttempts],
       );
     }
@@ -280,7 +280,7 @@ export async function claimJob(
       [job.id, workerId, job.attemptCount],
     );
     await client.query(
-      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'claimed', 'Job claimed by worker', jsonb_build_object('workerId', $2, 'attempt', $3))`,
+      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'claimed', 'Job claimed by worker', jsonb_build_object('workerId', $2::uuid, 'attempt', $3::integer))`,
       [job.id, workerId, job.attemptCount],
     );
     await client.query(
@@ -417,7 +417,7 @@ export async function finishJob(
         throw new Error("One or more output artifacts are unavailable.");
     }
     await client.query(
-      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, $2, $3, jsonb_build_object('retrying', $4))`,
+      `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, $2, $3, jsonb_build_object('retrying', $4::boolean))`,
       [
         input.jobId,
         input.state,
