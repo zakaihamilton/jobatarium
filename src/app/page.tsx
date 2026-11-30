@@ -34,17 +34,8 @@ const steps = [
 
 function Arrow({ down = false }: { down?: boolean }) {
   return (
-    <svg
-      aria-hidden="true"
-      className={styles.arrow}
-      fill="none"
-      viewBox="0 0 16 16"
-    >
-      {down ? (
-        <path d="M8 3v10m-4-4 4 4 4-4" />
-      ) : (
-        <path d="M4 12 12 4M5 4h7v7" />
-      )}
+    <svg aria-hidden="true" className={styles.arrow} fill="none" viewBox="0 0 16 16">
+      {down ? <path d="M8 3v10m-4-4 4 4 4-4" /> : <path d="M4 12 12 4M5 4h7v7" />}
     </svg>
   );
 }
@@ -67,28 +58,25 @@ export default function WelcomePage() {
 
           <div className={styles.headerActions}>
             <ThemeControl label="Theme" />
-            <Link className={styles.headerLogin} href="/login">
-              Sign in
-            </Link>
-            <Link className={styles.headerCta} href="/overview">
-              Open dashboard <Arrow />
+            <Link className={styles.headerCta} href="/login">
+              Sign in <Arrow />
             </Link>
           </div>
         </header>
 
         <section aria-labelledby="hero-title" className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>For work that runs on your machine</p>
+            <p className={styles.eyebrow}>A durable queue for teams with local workers</p>
             <h1 className={styles.heroTitle} id="hero-title">
-              A durable queue for your local tools and models.
+              Queue work for your local tools. Track every run.
             </h1>
             <p className={styles.heroDescription}>
-              Submit jobs from a dashboard or API. Your own worker runs approved handlers and
-              sends every result back with a traceable history.
+              Submit from the dashboard or API. A worker on your machine runs only the handlers you
+              configure, with progress, retries, results, and artifacts kept in one history.
             </p>
             <div className={styles.heroActions}>
-              <Link className={styles.primaryAction} href="/overview">
-                Open dashboard <Arrow />
+              <Link className={styles.primaryAction} href="/login">
+                Sign in to your workspace <Arrow />
               </Link>
               <a className={styles.secondaryAction} href="#how-it-works">
                 See the workflow <Arrow down />
@@ -161,8 +149,8 @@ export default function WelcomePage() {
                     <span className={styles.codeValue}>"demo.echo"</span>,
                   </span>
                   <span className={styles.codeLine}>
-                    &nbsp;&nbsp;<span className={styles.codeKeyword}>"payload"</span>:{" "}
-                    {"{"} <span className={styles.codeKeyword}>"message"</span>:{" "}
+                    &nbsp;&nbsp;<span className={styles.codeKeyword}>"payload"</span>: {"{"}{" "}
+                    <span className={styles.codeKeyword}>"message"</span>:{" "}
                     <span className={styles.codeValue}>"hello from my machine"</span> {"}"}
                   </span>
                   <span className={styles.codeLine}>{"}"}</span>
@@ -193,20 +181,6 @@ export default function WelcomePage() {
               </li>
             </ul>
           </div>
-        </section>
-
-        <section aria-labelledby="closing-title" className={styles.closing}>
-          <div>
-            <h2 className={styles.closingTitle} id="closing-title">
-              Ready to route a job?
-            </h2>
-            <p className={styles.closingText}>
-              Sign in with your invited Perminister account to open your workspace.
-            </p>
-          </div>
-          <Link className={styles.primaryAction} href="/login">
-            Sign in <Arrow />
-          </Link>
         </section>
 
         <footer className={styles.footer}>
