@@ -1,7 +1,10 @@
 import net, { type AddressInfo, type Server } from "node:net";
 import { Pool } from "pg";
-import { type ClientChannel, Client as SshClient, utils as sshUtils } from "ssh2";
+import ssh2 from "ssh2";
+import type { Client as SshClientType, ClientChannel } from "ssh2";
 import WebSocket, { createWebSocketStream } from "ws";
+
+const { Client: SshClientConstructor, utils: sshUtils } = ssh2;
 
 export const DEFAULT_NANOGRES_IDENTITY_URL = "https://nanogres.vercel.app/api/workload-identity";
 
@@ -25,7 +28,7 @@ export type WorkloadCredential = {
 export type WorkloadTunnel = {
   server: Server;
   port: number;
-  ssh: SshClient;
+  ssh: SshClientType;
   webSocket: WebSocket;
   isAlive: () => boolean;
 };
@@ -205,7 +208,7 @@ export async function openWorkloadTunnel(
       webSocket.once("error", onError);
     });
 
-    const ssh = new SshClient();
+    const ssh = new SshClientConstructor();
     const transport = createWebSocketStream(webSocket);
     let closed = false;
     const markClosed = () => {
