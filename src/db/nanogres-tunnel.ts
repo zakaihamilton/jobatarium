@@ -1,7 +1,10 @@
 import net, { type AddressInfo, type Server } from "node:net";
 import { Pool } from "pg";
-import { type ClientChannel, Client as SshClient, utils as sshUtils } from "ssh2";
+import ssh2 from "ssh2";
+import type { ClientChannel } from "ssh2";
 import WebSocket, { createWebSocketStream } from "ws";
+
+const { Client: SshClient, utils: sshUtils } = ssh2;
 
 export const DEFAULT_NANOGRES_IDENTITY_URL = "https://nanogres.vercel.app/api/workload-identity";
 
