@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ThemeControl } from "panel-frame-ui";
+import { ProductSwitcher, ThemeControl } from "panel-frame-ui";
 import { BrandMark } from "@/components/brand-mark";
 import { JobQueuePreview } from "@/components/welcome/job-queue-preview";
+import { SUITE_PRODUCTS, SUITE_PRODUCT_LINKS_DISABLED } from "@/lib/suite-products";
 import styles from "./welcome.module.css";
 
 export const metadata: Metadata = {
@@ -51,6 +52,12 @@ export default function WelcomePage() {
           </Link>
 
           <nav aria-label="Welcome navigation" className={styles.nav}>
+            <ProductSwitcher
+              className="pf-product-switcher-public"
+              currentProductId="jobatarium"
+              disabled={SUITE_PRODUCT_LINKS_DISABLED}
+              products={SUITE_PRODUCTS}
+            />
             <a href="#how-it-works">Workflow</a>
             <a href="#api">API</a>
             <a href="#local-execution">Local execution</a>

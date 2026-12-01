@@ -1,9 +1,10 @@
-import { DashboardShell, ThemeControl } from "panel-frame-ui";
+import { DashboardShell, ProductSwitcher, ThemeControl } from "panel-frame-ui";
 import { redirect } from "next/navigation";
 import { getCurrentSession, getSelectedOrganization } from "@/lib/perminister";
 import { BrandMark } from "@/components/brand-mark";
 import { Navigation } from "./navigation";
 import { OrganizationPicker } from "./organization-picker";
+import { SUITE_PRODUCTS, SUITE_PRODUCT_LINKS_DISABLED } from "@/lib/suite-products";
 
 export async function DashboardFrame({ children }: { children: React.ReactNode }) {
   const session = await getCurrentSession();
@@ -20,6 +21,13 @@ export async function DashboardFrame({ children }: { children: React.ReactNode }
           <BrandMark className="brand-mark" />
           <span>Jobatarium</span>
         </span>
+      }
+      productSwitcher={
+        <ProductSwitcher
+          currentProductId="jobatarium"
+          disabled={SUITE_PRODUCT_LINKS_DISABLED}
+          products={SUITE_PRODUCTS}
+        />
       }
       navigation={<Navigation />}
       sidebarContext={

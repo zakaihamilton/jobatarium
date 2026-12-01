@@ -53,15 +53,11 @@ export async function POST(request: Request) {
 
   let servicePrincipalId: string | null = null;
   try {
-    const integrationValue = await consumerRequest(
-      actor.token,
-      "/api/auth/consumer/integrations",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ organizationId, name: integrationName }),
-      },
-    );
+    const integrationValue = await consumerRequest(actor.token, "/api/auth/consumer/integrations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organizationId, name: integrationName }),
+    });
     if (
       !isJsonObject(integrationValue) ||
       !isJsonObject(integrationValue.integration) ||

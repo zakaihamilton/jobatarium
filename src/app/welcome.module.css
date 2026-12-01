@@ -657,7 +657,15 @@
     height: 30px;
   }
 
-  .nav,
+  .nav {
+    order: 3;
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: flex-start;
+    padding: 0 0 12px;
+  }
+
+  .nav > :not(:first-child),
   .headerActions :global(.pf-theme-select) {
     display: none;
   }

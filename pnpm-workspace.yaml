@@ -1,4 +1,6 @@
 # Avoid dependency releases younger than Vercel's 24-hour supply-chain age check.
+minimumReleaseAgeExclude:
+  - panel-frame-ui@0.2.6
 overrides:
   caniuse-lite: 1.0.30001828
   cross-spawn: 7.0.6

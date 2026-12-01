@@ -24,7 +24,10 @@ const sampleJobs = [
 
 export function JobQueuePreview() {
   return (
-    <section aria-label="Illustrative sample of the Jobatarium job queue" className={styles.previewCard}>
+    <section
+      aria-label="Illustrative sample of the Jobatarium job queue"
+      className={styles.previewCard}
+    >
       <header className={styles.previewHeader}>
         <div className={styles.previewBrand}>
           <BrandMark className={styles.previewBrandMark} />
@@ -51,7 +54,9 @@ export function JobQueuePreview() {
         ))}
       </ul>
 
-      <p className={styles.previewFootnote}>A worker runs only handlers configured on that machine.</p>
+      <p className={styles.previewFootnote}>
+        A worker runs only handlers configured on that machine.
+      </p>
     </section>
   );
 }
