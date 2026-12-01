@@ -9,7 +9,6 @@ import {
   ThemeControl,
   Tooltip,
 } from "panel-frame-ui";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { PreviewDropdown, PreviewToolbar } from "ui-preview-kit";
 import { BrandMark } from "@/components/brand-mark";
@@ -87,7 +86,7 @@ const fixtures = {
   },
 };
 
-export function PreviewClient({ productSwitcher }: { productSwitcher: ReactNode }) {
+export function PreviewClient() {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
   const fixture = fixtures[screen as keyof typeof fixtures];
@@ -135,7 +134,6 @@ export function PreviewClient({ productSwitcher }: { productSwitcher: ReactNode 
             <span>Jobatarium</span>
           </span>
         }
-        productSwitcher={productSwitcher}
         sidebarContext={
           <div className="org-picker-wrap">
             <span className="org-picker-label">WORKSPACE</span>
