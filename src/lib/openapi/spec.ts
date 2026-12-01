@@ -11,1567 +11,1506 @@ export interface OpenApiDocument {
 }
 
 const SPEC: OpenApiDocument = {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "Jobatarium API",
-    "version": "0.1.0",
-    "description": "Durable queue, worker orchestration, and artifact transfer API for local-machine execution."
+  openapi: "3.1.0",
+  info: {
+    title: "Jobatarium API",
+    version: "0.1.0",
+    description:
+      "Durable queue, worker orchestration, and artifact transfer API for local-machine execution.",
   },
-  "servers": [
+  servers: [
     {
-      "url": "/",
-      "description": "Current jobatarium host"
-    }
+      url: "/",
+      description: "Current jobatarium host",
+    },
   ],
-  "components": {
-    "securitySchemes": {
-      "BearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "Perminister session JWT or service API key."
-      }
-    },
-    "parameters": {
-      "XTraceId": {
-        "name": "X-Trace-Id",
-        "in": "header",
-        "required": false,
-        "description": "Optional cross-block correlation trace identifier.",
-        "schema": {
-          "type": "string",
-          "maxLength": 128
-        }
+  components: {
+    securitySchemes: {
+      BearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description: "Perminister session JWT or service API key.",
       },
-      "IdempotencyKey": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": false,
-        "description": "Optional caller-supplied key to safely retry mutating requests without duplicating side effects.",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255
-        }
-      }
     },
-    "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "required": [
-          "type",
-          "title",
-          "status",
-          "retryable"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "description": "URI reference identifying the problem type (RFC 9457)."
-          },
-          "title": {
-            "type": "string",
-            "description": "Short, human-readable summary of the problem type."
-          },
-          "status": {
-            "type": "integer",
-            "description": "HTTP status code."
-          },
-          "detail": {
-            "type": "string",
-            "description": "Human-readable explanation specific to this occurrence."
-          },
-          "instance": {
-            "type": "string",
-            "description": "URI reference identifying the specific occurrence."
-          },
-          "retryable": {
-            "type": "boolean",
-            "description": "Whether the caller may safely retry the request."
-          },
-          "traceId": {
-            "type": "string",
-            "description": "Correlation trace ID (mirrors X-Trace-Id)."
-          },
-          "error": {
-            "type": "string",
-            "description": "Legacy/compact error message alias."
-          }
-        }
+    parameters: {
+      XTraceId: {
+        name: "X-Trace-Id",
+        in: "header",
+        required: false,
+        description: "Optional cross-block correlation trace identifier.",
+        schema: {
+          type: "string",
+          maxLength: 128,
+        },
       },
-      "GenericJsonObject": {
-        "type": "object",
-        "additionalProperties": true
-      }
-    }
+      IdempotencyKey: {
+        name: "Idempotency-Key",
+        in: "header",
+        required: false,
+        description:
+          "Optional caller-supplied key to safely retry mutating requests without duplicating side effects.",
+        schema: {
+          type: "string",
+          minLength: 1,
+          maxLength: 255,
+        },
+      },
+    },
+    schemas: {
+      ErrorResponse: {
+        type: "object",
+        required: ["type", "title", "status", "retryable"],
+        properties: {
+          type: {
+            type: "string",
+            description: "URI reference identifying the problem type (RFC 9457).",
+          },
+          title: {
+            type: "string",
+            description: "Short, human-readable summary of the problem type.",
+          },
+          status: {
+            type: "integer",
+            description: "HTTP status code.",
+          },
+          detail: {
+            type: "string",
+            description: "Human-readable explanation specific to this occurrence.",
+          },
+          instance: {
+            type: "string",
+            description: "URI reference identifying the specific occurrence.",
+          },
+          retryable: {
+            type: "boolean",
+            description: "Whether the caller may safely retry the request.",
+          },
+          traceId: {
+            type: "string",
+            description: "Correlation trace ID (mirrors X-Trace-Id).",
+          },
+          error: {
+            type: "string",
+            description: "Legacy/compact error message alias.",
+          },
+        },
+      },
+      GenericJsonObject: {
+        type: "object",
+        additionalProperties: true,
+      },
+    },
   },
-  "paths": {
+  paths: {
     "/api/artifacts": {
-      "post": {
-        "operationId": "postArtifacts",
-        "summary": "POST /api/artifacts",
-        "tags": [
-          "Artifacts"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postArtifacts",
+        summary: "POST /api/artifacts",
+        tags: ["Artifacts"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/artifacts/{artifactId}/complete": {
-      "post": {
-        "operationId": "postArtifactsArtifactIdComplete",
-        "summary": "POST /api/artifacts/{artifactId}/complete",
-        "tags": [
-          "Artifacts"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postArtifactsArtifactIdComplete",
+        summary: "POST /api/artifacts/{artifactId}/complete",
+        tags: ["Artifacts"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "artifactId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "artifactId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/artifacts/{artifactId}/download": {
-      "get": {
-        "operationId": "getArtifactsArtifactIdDownload",
-        "summary": "GET /api/artifacts/{artifactId}/download",
-        "tags": [
-          "Artifacts"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getArtifactsArtifactIdDownload",
+        summary: "GET /api/artifacts/{artifactId}/download",
+        tags: ["Artifacts"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "artifactId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+            name: "artifactId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/artifacts/{artifactId}/parts": {
-      "post": {
-        "operationId": "postArtifactsArtifactIdParts",
-        "summary": "POST /api/artifacts/{artifactId}/parts",
-        "tags": [
-          "Artifacts"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postArtifactsArtifactIdParts",
+        summary: "POST /api/artifacts/{artifactId}/parts",
+        tags: ["Artifacts"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "artifactId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "artifactId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/auth/logout": {
-      "post": {
-        "operationId": "postAuthLogout",
-        "summary": "POST /api/auth/logout",
-        "tags": [
-          "Auth"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postAuthLogout",
+        summary: "POST /api/auth/logout",
+        tags: ["Auth"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/auth/perminister/start": {
-      "get": {
-        "operationId": "getAuthPerministerStart",
-        "summary": "GET /api/auth/perminister/start",
-        "tags": [
-          "Auth"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getAuthPerministerStart",
+        summary: "GET /api/auth/perminister/start",
+        tags: ["Auth"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/auth/session": {
-      "get": {
-        "operationId": "getAuthSession",
-        "summary": "GET /api/auth/session",
-        "tags": [
-          "Auth"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getAuthSession",
+        summary: "GET /api/auth/session",
+        tags: ["Auth"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/cron/retention": {
-      "get": {
-        "operationId": "getCronRetention",
-        "summary": "GET /api/cron/retention",
-        "tags": [
-          "Cron"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getCronRetention",
+        summary: "GET /api/cron/retention",
+        tags: ["Cron"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
+            BearerAuth: [],
+          },
+        ],
       },
-      "post": {
-        "operationId": "postCronRetention",
-        "summary": "POST /api/cron/retention",
-        "tags": [
-          "Cron"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postCronRetention",
+        summary: "POST /api/cron/retention",
+        tags: ["Cron"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/health/live": {
-      "get": {
-        "operationId": "getHealthLive",
-        "summary": "GET /api/health/live",
-        "tags": [
-          "System"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getHealthLive",
+        summary: "GET /api/health/live",
+        tags: ["System"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+        },
+      },
     },
     "/api/health/ready": {
-      "get": {
-        "operationId": "getHealthReady",
-        "summary": "GET /api/health/ready",
-        "tags": [
-          "System"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getHealthReady",
+        summary: "GET /api/health/ready",
+        tags: ["System"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+        },
+      },
     },
     "/api/jobs": {
-      "get": {
-        "operationId": "getJobs",
-        "summary": "GET /api/jobs",
-        "tags": [
-          "Jobs"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getJobs",
+        summary: "GET /api/jobs",
+        tags: ["Jobs"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
+            BearerAuth: [],
+          },
+        ],
       },
-      "post": {
-        "operationId": "postJobs",
-        "summary": "POST /api/jobs",
-        "tags": [
-          "Jobs"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postJobs",
+        summary: "POST /api/jobs",
+        tags: ["Jobs"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/jobs/{jobId}": {
-      "get": {
-        "operationId": "getJobsJobId",
-        "summary": "GET /api/jobs/{jobId}",
-        "tags": [
-          "Jobs"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getJobsJobId",
+        summary: "GET /api/jobs/{jobId}",
+        tags: ["Jobs"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/jobs/{jobId}/retry": {
-      "post": {
-        "operationId": "postJobsJobIdRetry",
-        "summary": "POST /api/jobs/{jobId}/retry",
-        "tags": [
-          "Jobs"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postJobsJobIdRetry",
+        summary: "POST /api/jobs/{jobId}/retry",
+        tags: ["Jobs"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/openapi.json": {
-      "get": {
-        "operationId": "getOpenapijson",
-        "summary": "GET /api/openapi.json",
-        "tags": [
-          "System"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getOpenapijson",
+        summary: "GET /api/openapi.json",
+        tags: ["System"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+        },
+      },
     },
     "/api/organizations/select": {
-      "post": {
-        "operationId": "postOrganizationsSelect",
-        "summary": "POST /api/organizations/select",
-        "tags": [
-          "Organizations"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postOrganizationsSelect",
+        summary: "POST /api/organizations/select",
+        tags: ["Organizations"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/producer-keys": {
-      "post": {
-        "operationId": "postProducerkeys",
-        "summary": "POST /api/producer-keys",
-        "tags": [
-          "Producer Keys"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postProducerkeys",
+        summary: "POST /api/producer-keys",
+        tags: ["Producer Keys"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/settings": {
-      "get": {
-        "operationId": "getSettings",
-        "summary": "GET /api/settings",
-        "tags": [
-          "Settings"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getSettings",
+        summary: "GET /api/settings",
+        tags: ["Settings"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
+            BearerAuth: [],
+          },
+        ],
       },
-      "patch": {
-        "operationId": "patchSettings",
-        "summary": "PATCH /api/settings",
-        "tags": [
-          "Settings"
-        ],
-        "parameters": [
+      patch: {
+        operationId: "patchSettings",
+        summary: "PATCH /api/settings",
+        tags: ["Settings"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/worker/heartbeat": {
-      "post": {
-        "operationId": "postWorkerHeartbeat",
-        "summary": "POST /api/worker/heartbeat",
-        "tags": [
-          "Worker"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkerHeartbeat",
+        summary: "POST /api/worker/heartbeat",
+        tags: ["Worker"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/worker/jobs/claim": {
-      "post": {
-        "operationId": "postWorkerJobsClaim",
-        "summary": "POST /api/worker/jobs/claim",
-        "tags": [
-          "Worker"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkerJobsClaim",
+        summary: "POST /api/worker/jobs/claim",
+        tags: ["Worker"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/worker/jobs/{jobId}/complete": {
-      "post": {
-        "operationId": "postWorkerJobsJobIdComplete",
-        "summary": "POST /api/worker/jobs/{jobId}/complete",
-        "tags": [
-          "Worker"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkerJobsJobIdComplete",
+        summary: "POST /api/worker/jobs/{jobId}/complete",
+        tags: ["Worker"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/worker/jobs/{jobId}/fail": {
-      "post": {
-        "operationId": "postWorkerJobsJobIdFail",
-        "summary": "POST /api/worker/jobs/{jobId}/fail",
-        "tags": [
-          "Worker"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkerJobsJobIdFail",
+        summary: "POST /api/worker/jobs/{jobId}/fail",
+        tags: ["Worker"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/worker/jobs/{jobId}/heartbeat": {
-      "post": {
-        "operationId": "postWorkerJobsJobIdHeartbeat",
-        "summary": "POST /api/worker/jobs/{jobId}/heartbeat",
-        "tags": [
-          "Worker"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkerJobsJobIdHeartbeat",
+        summary: "POST /api/worker/jobs/{jobId}/heartbeat",
+        tags: ["Worker"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "jobId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/workers": {
-      "get": {
-        "operationId": "getWorkers",
-        "summary": "GET /api/workers",
-        "tags": [
-          "Workers"
-        ],
-        "parameters": [
+      get: {
+        operationId: "getWorkers",
+        summary: "GET /api/workers",
+        tags: ["Workers"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
-          }
+            $ref: "#/components/parameters/XTraceId",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
+            BearerAuth: [],
+          },
+        ],
       },
-      "post": {
-        "operationId": "postWorkers",
-        "summary": "POST /api/workers",
-        "tags": [
-          "Workers"
-        ],
-        "parameters": [
+      post: {
+        operationId: "postWorkers",
+        summary: "POST /api/workers",
+        tags: ["Workers"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
+            BearerAuth: [],
+          },
+        ],
+      },
     },
     "/api/workers/{workerId}": {
-      "delete": {
-        "operationId": "deleteWorkersWorkerId",
-        "summary": "DELETE /api/workers/{workerId}",
-        "tags": [
-          "Workers"
-        ],
-        "parameters": [
+      delete: {
+        operationId: "deleteWorkersWorkerId",
+        summary: "DELETE /api/workers/{workerId}",
+        tags: ["Workers"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "workerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+            name: "workerId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
+            BearerAuth: [],
+          },
+        ],
       },
-      "patch": {
-        "operationId": "patchWorkersWorkerId",
-        "summary": "PATCH /api/workers/{workerId}",
-        "tags": [
-          "Workers"
-        ],
-        "parameters": [
+      patch: {
+        operationId: "patchWorkersWorkerId",
+        summary: "PATCH /api/workers/{workerId}",
+        tags: ["Workers"],
+        parameters: [
           {
-            "$ref": "#/components/parameters/XTraceId"
+            $ref: "#/components/parameters/XTraceId",
           },
           {
-            "name": "workerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            name: "workerId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
           },
           {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
+            $ref: "#/components/parameters/IdempotencyKey",
+          },
         ],
-        "responses": {
+        responses: {
           "200": {
-            "description": "Success",
-            "content": {
+            description: "Success",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericJsonObject"
-                }
-              }
-            }
+                schema: {
+                  $ref: "#/components/schemas/GenericJsonObject",
+                },
+              },
+            },
           },
           "400": {
-            "description": "Error response",
-            "content": {
+            description: "Error response",
+            content: {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
         },
-        "requestBody": {
-          "required": false,
-          "content": {
+        requestBody: {
+          required: false,
+          content: {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericJsonObject"
-              }
-            }
-          }
+              schema: {
+                $ref: "#/components/schemas/GenericJsonObject",
+              },
+            },
+          },
         },
-        "security": [
+        security: [
           {
-            "BearerAuth": []
-          }
-        ]
-      }
-    }
-  }
+            BearerAuth: [],
+          },
+        ],
+      },
+    },
+  },
 };
 
 export function buildOpenApiSpec(): OpenApiDocument {

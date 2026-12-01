@@ -1,6 +1,15 @@
 "use client";
 
-import { Badge, Button, Card, PageHeader, Tooltip } from "panel-frame-ui";
+import {
+  Badge,
+  Button,
+  Card,
+  DashboardShell,
+  PageHeader,
+  ThemeControl,
+  Tooltip,
+} from "panel-frame-ui";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { PreviewDropdown, PreviewToolbar } from "ui-preview-kit";
 import { BrandMark } from "@/components/brand-mark";
@@ -78,7 +87,7 @@ const fixtures = {
   },
 };
 
-export function PreviewClient() {
+export function PreviewClient({ productSwitcher }: { productSwitcher: ReactNode }) {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
   const fixture = fixtures[screen as keyof typeof fixtures];
@@ -86,6 +95,24 @@ export function PreviewClient() {
     screen === "detail" && label === "Status" ? [label, jobState] : [label, value],
   );
   const attemptState = jobState === "queued" ? "failed" : jobState;
+  const navigation = (
+    <nav aria-label="Jobatarium preview pages" className="pf-sidebar-group">
+      <p className="pf-sidebar-group-label">Execution</p>
+      {screens.map((item) => (
+        <button
+          aria-pressed={screen === item.value}
+          className="pf-sidebar-link"
+          data-active={screen === item.value ? "true" : undefined}
+          key={item.value}
+          onClick={() => setScreen(item.value)}
+          type="button"
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <div className="preview-page">
       <PreviewToolbar
@@ -100,218 +127,235 @@ export function PreviewClient() {
           onSelect={setScreen}
         />
       </PreviewToolbar>
-      <div className="preview-frame">
-        <div className="preview-dashboard">
-          <div className="preview-topbar">
-            <strong className="preview-brand">
-              <BrandMark className="preview-brand-mark" />
-              Jobatarium
-            </strong>
-            <span className="muted">Orchard Studio · Preview</span>
+      <DashboardShell
+        contentAsMain={false}
+        brand={
+          <span className="brand-lockup">
+            <BrandMark className="brand-mark" />
+            <span>Jobatarium</span>
+          </span>
+        }
+        productSwitcher={productSwitcher}
+        sidebarContext={
+          <div className="org-picker-wrap">
+            <span className="org-picker-label">WORKSPACE</span>
+            <strong>Orchard Studio</strong>
+            <small>Preview data only</small>
           </div>
-          <div className="preview-content">
-            {screen === "detail" ? (
-              <div className="page-header-row preview-detail-header">
-                <PageHeader
-                  eyebrow={fixture.eyebrow}
-                  title={fixture.title}
-                  description={fixture.description}
-                />
-                <div className="page-actions">
-                  <StatusBadge status={jobState} />
-                  {jobState === "failed" ? (
-                    <Tooltip
-                      content="Queue another attempt. Earlier logs stay available."
-                      label="Retry job"
-                      placement="bottom"
-                    >
-                      <Button variant="secondary" type="button">
-                        Retry job
-                      </Button>
-                    </Tooltip>
-                  ) : jobState === "queued" || jobState === "running" ? (
-                    <Tooltip
-                      content="Cancel a queued job or ask its worker to stop."
-                      label="Stop job"
-                      placement="bottom"
-                      wrapperClassName="job-action-tooltip job-action-stop"
-                    >
-                      <Button variant="secondary" type="button">
-                        Stop job
-                      </Button>
-                    </Tooltip>
-                  ) : (
-                    <Tooltip
-                      content="Start a fresh run while keeping previous attempt logs."
-                      label="Restart job"
-                      placement="bottom"
-                    >
-                      <Button variant="secondary" type="button">
-                        Restart job
-                      </Button>
-                    </Tooltip>
-                  )}
-                </div>
-              </div>
-            ) : (
+        }
+        navigation={navigation}
+        sidebarFooter={<Badge tone="success">Synthetic preview</Badge>}
+        toolbar={
+          <div className="toolbar-inner">
+            <span className="toolbar-org">Orchard Studio · Preview</span>
+            <div className="toolbar-actions">
+              <ThemeControl label="Theme" />
+            </div>
+          </div>
+        }
+      >
+        <main className="preview-content">
+          {screen === "detail" ? (
+            <div className="page-header-row preview-detail-header">
               <PageHeader
                 eyebrow={fixture.eyebrow}
                 title={fixture.title}
                 description={fixture.description}
               />
-            )}
-            <div className="preview-metrics">
-              {metrics.map(([label, value]) => (
-                <div key={label} className="preview-metric">
-                  <small>{label}</small>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>
-            {screen === "detail" ? (
-              <div className="detail-grid">
-                <Card className="panel-card worker-logs-card">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Worker logs</h2>
-                      <p>Activity captured for each attempt</p>
-                    </div>
-                    <Tooltip
-                      content="Logs are saved per attempt and sanitized before storage."
-                      label="About worker logs"
-                      placement="left"
-                    >
-                      <Badge>1 attempt</Badge>
-                    </Tooltip>
-                  </div>
-                  <div className="worker-attempts">
-                    <details className="worker-attempt" open>
-                      <summary className="worker-attempt-summary">
-                        <span className="worker-attempt-heading">
-                          <strong>Attempt 1</strong>
-                          <StatusBadge status={attemptState} />
-                        </span>
-                        <small>
-                          Nov 30, 2026, 3:01 PM
-                          {jobState === "running" ? " · in progress" : " · finished 3:01:45 PM"}
-                        </small>
-                        <span className="worker-log-count">4 entries</span>
-                      </summary>
-                      <div className="worker-log-content">
-                        <ol className="worker-log-list">
-                          {sampleLogs.map((log) => (
-                            <li
-                              className="worker-log-item"
-                              key={`${log.time}-${log.level}-${log.message}`}
-                            >
-                              <time>{log.time}</time>
-                              <span className={`worker-log-level ${log.level}`}>{log.level}</span>
-                              <p>{log.message}</p>
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    </details>
-                  </div>
-                </Card>
-                <div className="page-stack">
-                  <Card className="panel-card">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>Run details</h2>
-                        <p>Current queue state</p>
-                      </div>
-                    </div>
-                    <div className="panel-body">
-                      <div className="preview-state-control">
-                        <PreviewDropdown
-                          label="Synthetic job state"
-                          value={jobState}
-                          options={jobStates}
-                          onSelect={setJobState}
-                        />
-                        <p className="preview-only-note">
-                          The preview action is visual only and never sends a request.
-                        </p>
-                      </div>
-                      <dl className="detail-list">
-                        <dt>Status</dt>
-                        <dd>
-                          <StatusBadge status={jobState} />
-                        </dd>
-                        <dt>Attempts</dt>
-                        <dd>1 of 5</dd>
-                        <dt>Worker</dt>
-                        <dd>studio-mac-mini</dd>
-                        <dt>Lease</dt>
-                        <dd>38 seconds</dd>
-                      </dl>
-                    </div>
-                  </Card>
-                </div>
+              <div className="page-actions">
+                <StatusBadge status={jobState} />
+                {jobState === "failed" ? (
+                  <Tooltip
+                    content="Queue another attempt. Earlier logs stay available."
+                    label="Retry job"
+                    placement="bottom"
+                  >
+                    <Button variant="secondary" type="button">
+                      Retry job
+                    </Button>
+                  </Tooltip>
+                ) : jobState === "queued" || jobState === "running" ? (
+                  <Tooltip
+                    content="Cancel a queued job or ask its worker to stop."
+                    label="Stop job"
+                    placement="bottom"
+                    wrapperClassName="job-action-tooltip job-action-stop"
+                  >
+                    <Button variant="secondary" type="button">
+                      Stop job
+                    </Button>
+                  </Tooltip>
+                ) : (
+                  <Tooltip
+                    content="Start a fresh run while keeping previous attempt logs."
+                    label="Restart job"
+                    placement="bottom"
+                  >
+                    <Button variant="secondary" type="button">
+                      Restart job
+                    </Button>
+                  </Tooltip>
+                )}
               </div>
-            ) : (
-              <Card className="panel-card">
+            </div>
+          ) : (
+            <PageHeader
+              eyebrow={fixture.eyebrow}
+              title={fixture.title}
+              description={fixture.description}
+            />
+          )}
+          <div className="preview-metrics">
+            {metrics.map(([label, value]) => (
+              <div key={label} className="preview-metric">
+                <small>{label}</small>
+                <strong>{value}</strong>
+              </div>
+            ))}
+          </div>
+          {screen === "detail" ? (
+            <div className="detail-grid">
+              <Card className="panel-card worker-logs-card">
                 <div className="panel-heading">
                   <div>
-                    <h2>Recent jobs</h2>
-                    <p>Example rows for layout review</p>
+                    <h2>Worker logs</h2>
+                    <p>Activity captured for each attempt</p>
                   </div>
-                  <Badge tone="accent">Sample data</Badge>
+                  <Tooltip
+                    content="Logs are saved per attempt and sanitized before storage."
+                    label="About worker logs"
+                    placement="left"
+                  >
+                    <Badge>1 attempt</Badge>
+                  </Tooltip>
                 </div>
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Job</th>
-                        <th>Handler</th>
-                        <th>Status</th>
-                        <th>Worker</th>
-                        <th>Created</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>
-                          <span className="mono">7d2b0e31</span>
-                        </td>
-                        <td>ollama.generate</td>
-                        <td>
-                          <Badge tone="accent">running</Badge>
-                        </td>
-                        <td>studio-mac-mini</td>
-                        <td className="muted">2 min ago</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <span className="mono">90a5c7f2</span>
-                        </td>
-                        <td>demo.echo</td>
-                        <td>
-                          <Badge tone="success">succeeded</Badge>
-                        </td>
-                        <td>home-server</td>
-                        <td className="muted">8 min ago</td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <span className="mono">4e01ba72</span>
-                        </td>
-                        <td>mcp.notes.search</td>
-                        <td>
-                          <Badge tone="warning">queued</Badge>
-                        </td>
-                        <td>Any compatible</td>
-                        <td className="muted">12 min ago</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className="worker-attempts">
+                  <details className="worker-attempt" open>
+                    <summary className="worker-attempt-summary">
+                      <span className="worker-attempt-heading">
+                        <strong>Attempt 1</strong>
+                        <StatusBadge status={attemptState} />
+                      </span>
+                      <small>
+                        Nov 30, 2026, 3:01 PM
+                        {jobState === "running" ? " · in progress" : " · finished 3:01:45 PM"}
+                      </small>
+                      <span className="worker-log-count">4 entries</span>
+                    </summary>
+                    <div className="worker-log-content">
+                      <ol className="worker-log-list">
+                        {sampleLogs.map((log) => (
+                          <li
+                            className="worker-log-item"
+                            key={`${log.time}-${log.level}-${log.message}`}
+                          >
+                            <time>{log.time}</time>
+                            <span className={`worker-log-level ${log.level}`}>{log.level}</span>
+                            <p>{log.message}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </details>
                 </div>
               </Card>
-            )}
-          </div>
-        </div>
-      </div>
+              <div className="page-stack">
+                <Card className="panel-card">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Run details</h2>
+                      <p>Current queue state</p>
+                    </div>
+                  </div>
+                  <div className="panel-body">
+                    <div className="preview-state-control">
+                      <PreviewDropdown
+                        label="Synthetic job state"
+                        value={jobState}
+                        options={jobStates}
+                        onSelect={setJobState}
+                      />
+                      <p className="preview-only-note">
+                        The preview action is visual only and never sends a request.
+                      </p>
+                    </div>
+                    <dl className="detail-list">
+                      <dt>Status</dt>
+                      <dd>
+                        <StatusBadge status={jobState} />
+                      </dd>
+                      <dt>Attempts</dt>
+                      <dd>1 of 5</dd>
+                      <dt>Worker</dt>
+                      <dd>studio-mac-mini</dd>
+                      <dt>Lease</dt>
+                      <dd>38 seconds</dd>
+                    </dl>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          ) : (
+            <Card className="panel-card">
+              <div className="panel-heading">
+                <div>
+                  <h2>Recent jobs</h2>
+                  <p>Example rows for layout review</p>
+                </div>
+                <Badge tone="accent">Sample data</Badge>
+              </div>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Job</th>
+                      <th>Handler</th>
+                      <th>Status</th>
+                      <th>Worker</th>
+                      <th>Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span className="mono">7d2b0e31</span>
+                      </td>
+                      <td>ollama.generate</td>
+                      <td>
+                        <Badge tone="accent">running</Badge>
+                      </td>
+                      <td>studio-mac-mini</td>
+                      <td className="muted">2 min ago</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span className="mono">90a5c7f2</span>
+                      </td>
+                      <td>demo.echo</td>
+                      <td>
+                        <Badge tone="success">succeeded</Badge>
+                      </td>
+                      <td>home-server</td>
+                      <td className="muted">8 min ago</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span className="mono">4e01ba72</span>
+                      </td>
+                      <td>mcp.notes.search</td>
+                      <td>
+                        <Badge tone="warning">queued</Badge>
+                      </td>
+                      <td>Any compatible</td>
+                      <td className="muted">12 min ago</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+        </main>
+      </DashboardShell>
     </div>
   );
 }

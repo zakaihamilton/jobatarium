@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createProblemDetails,
-  createProblemResponse,
-  isRetryableStatus,
-} from "./problem-details";
+import { createProblemDetails, createProblemResponse, isRetryableStatus } from "./problem-details";
 
 describe("problem-details", () => {
   it("classifies retryable HTTP status codes", () => {

@@ -60,11 +60,7 @@ export default async function WorkersPage() {
                 <code>.env.jobatarium-producer</code> in the Screens Transcriber checkout.
               </p>
               <form action="/api/producer-keys" method="post">
-                <input
-                  name="organizationId"
-                  type="hidden"
-                  value={organization.organizationId}
-                />
+                <input name="organizationId" type="hidden" value={organization.organizationId} />
                 <Button type="submit" variant="secondary">
                   Create producer key
                 </Button>
