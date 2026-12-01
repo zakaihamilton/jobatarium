@@ -36,6 +36,10 @@
   --pf-danger: var(--pf-suite-danger);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }

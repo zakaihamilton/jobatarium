@@ -109,7 +109,7 @@
   width: 14px;
   height: 14px;
   flex: 0 0 auto;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.7;
@@ -322,7 +322,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
+  background: currentcolor;
 }
 
 .statusRunning {
@@ -642,7 +642,7 @@
 
   .header {
     min-height: 68px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 0;
   }
@@ -662,6 +662,7 @@
     flex: 0 0 100%;
     display: flex;
     justify-content: flex-start;
+    min-width: 0;
     padding: 0 0 12px;
   }
 
