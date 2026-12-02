@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "panel-frame-ui";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 
 type Worker = {
   id: string;

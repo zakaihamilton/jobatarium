@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   AbortMultipartUploadCommand,
+  type CompletedPart,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
@@ -9,7 +10,6 @@ import {
   HeadObjectCommand,
   ListPartsCommand,
   S3Client,
-  type CompletedPart,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";

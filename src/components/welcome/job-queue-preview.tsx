@@ -1,5 +1,5 @@
-import { BrandMark } from "@/components/brand-mark";
 import styles from "@/app/welcome.module.css";
+import { BrandMark } from "@/components/brand-mark";
 
 const sampleJobs = [
   {

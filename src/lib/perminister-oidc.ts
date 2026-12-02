@@ -1,4 +1,4 @@
-import { createPublicKey, verify as verifySignature, type KeyObject } from "node:crypto";
+import { createPublicKey, type KeyObject, verify as verifySignature } from "node:crypto";
 
 const expectedScope = "openid profile email perminister_api";
 

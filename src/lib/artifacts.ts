@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
+import type { AuthorizedActor } from "./perminister";
 import {
   abortMultipartObject,
   artifactObjectSize,
@@ -13,7 +14,6 @@ import {
   MAX_ARTIFACT_BYTES,
   signedArtifactDownload,
 } from "./spaces";
-import type { AuthorizedActor } from "./perminister";
 
 export { MAX_ARTIFACT_BYTES };
 

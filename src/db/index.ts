@@ -3,7 +3,6 @@ import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { headers } from "next/headers";
 import { Pool } from "pg";
-import * as schema from "./schema";
 import {
   closeWorkloadTunnel,
   createWorkloadPgPool,
@@ -13,6 +12,7 @@ import {
   requestWorkloadCredential,
   type WorkloadTunnel,
 } from "./nanogres-tunnel";
+import * as schema from "./schema";
 
 type ConnectionHandle = {
   pool: Pool;

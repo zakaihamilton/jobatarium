@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { retryDelayMs } from "./queue-policy";
 import { MAX_ARTIFACT_BYTES, MULTIPART_PART_BYTES } from "./artifact-limits";
+import { retryDelayMs } from "./queue-policy";
 
 describe("queue retry policy", () => {
   it("uses exponential delays capped at five minutes", () => {

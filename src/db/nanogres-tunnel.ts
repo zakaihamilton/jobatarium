@@ -1,7 +1,7 @@
 import net, { type AddressInfo, type Server } from "node:net";
 import { Pool } from "pg";
+import type { ClientChannel, Client as SshClientType } from "ssh2";
 import ssh2 from "ssh2";
-import type { Client as SshClientType, ClientChannel } from "ssh2";
 import WebSocket, { createWebSocketStream } from "ws";
 
 const { Client: SshClientConstructor, utils: sshUtils } = ssh2;
