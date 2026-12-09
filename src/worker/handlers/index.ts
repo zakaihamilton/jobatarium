@@ -97,20 +97,28 @@ function mapHandlers(configured: ConfiguredHandler[]) {
           if (signal.aborted) closeOnAbort();
           const client = new Client({ name: "jobatarium-worker", version: "0.1.0" });
           try {
+            log("info", `Connecting to the MCP handler for tool ${mapping.tool}.`);
             await client.connect(transport);
             if (signal.aborted) throw new Error("Job stop requested.");
-            const result = await client.callTool(
-              {
-                name: mapping.tool,
-                arguments:
-                  typeof payload.arguments === "object" &&
-                  payload.arguments !== null &&
-                  !Array.isArray(payload.arguments)
-                    ? (payload.arguments as Record<string, unknown>)
-                    : {},
-              },
-              { timeout: 6 * 60 * 60 * 1000 },
-            );
+            log("info", `Calling MCP tool ${mapping.tool}.`);
+            let result: Awaited<ReturnType<typeof client.callTool>>;
+            try {
+              result = await client.callTool(
+                {
+                  name: mapping.tool,
+                  arguments:
+                    typeof payload.arguments === "object" &&
+                    payload.arguments !== null &&
+                    !Array.isArray(payload.arguments)
+                      ? (payload.arguments as Record<string, unknown>)
+                      : {},
+                },
+                { timeout: 6 * 60 * 60 * 1000 },
+              );
+            } catch (error) {
+              const detail = error instanceof Error ? error.message : "Unknown MCP call failure.";
+              throw new Error(`MCP tool ${mapping.tool} call failed: ${detail}`, { cause: error });
+            }
             if (pendingStderr.trim()) {
               const line = pendingStderr.trim();
               log(/\b(error|failed|exception)\b/i.test(line) ? "error" : "info", line);
@@ -122,7 +130,9 @@ function mapHandlers(configured: ConfiguredHandler[]) {
                 .map((item) => item.text)
                 .filter(Boolean)
                 .join("\n");
-              throw new Error(errorText || "The configured MCP tool returned an error.");
+              throw new Error(
+                `MCP tool ${mapping.tool} returned an error: ${errorText || "No error details were provided."}`,
+              );
             }
             return { content: result.content, structuredContent: result.structuredContent ?? null };
           } finally {

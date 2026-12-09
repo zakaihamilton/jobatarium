@@ -25,7 +25,7 @@ type WorkerLogEntry = { timestamp: string; level: WorkerLogLevel; message: strin
 const MAX_WORKER_LOG_ENTRIES = 60;
 const MAX_WORKER_LOG_MESSAGE_LENGTH = 280;
 
-function redactWorkerLog(message: string) {
+function redactWorkerMessage(message: string) {
   return message
     .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, "$1[REDACTED]")
     .replace(
@@ -34,8 +34,46 @@ function redactWorkerLog(message: string) {
     )
     .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED]")
     .replace(/\b[a-f0-9]{40,}\b/gi, "[REDACTED]")
-    .replace(/https?:\/\/[^/\s:@]+:[^/\s@]+@/gi, "https://[REDACTED]@")
-    .slice(0, MAX_WORKER_LOG_MESSAGE_LENGTH);
+    .replace(/https?:\/\/[^/\s:@]+:[^/\s@]+@/gi, "https://[REDACTED]@");
+}
+
+function redactWorkerLog(message: string) {
+  return redactWorkerMessage(message).slice(0, MAX_WORKER_LOG_MESSAGE_LENGTH);
+}
+
+function describeError(error: unknown) {
+  const details: string[] = [];
+  const seen = new Set<object>();
+  const pending: unknown[] = [error];
+
+  while (pending.length > 0 && details.length < 4) {
+    const current = pending.shift();
+    if (typeof current === "string") {
+      details.push(`Error: ${current}`);
+      continue;
+    }
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+    const value = current as {
+      name?: unknown;
+      message?: unknown;
+      code?: unknown;
+      cause?: unknown;
+      errors?: unknown;
+    };
+    const name = typeof value.name === "string" ? value.name : "Error";
+    const message = typeof value.message === "string" ? value.message : "Unknown failure.";
+    const code =
+      typeof value.code === "string" && /^[a-z0-9_]{1,64}$/i.test(value.code)
+        ? ` [${value.code}]`
+        : "";
+    details.push(`${name}: ${message}${code}`);
+    if (value.cause) pending.push(value.cause);
+    if (Array.isArray(value.errors)) pending.push(...value.errors.slice(0, 3));
+  }
+
+  if (details.length === 0) return "Local handler failed.";
+  return details.join("; caused by ");
 }
 
 function logHandlerSummary(
@@ -217,7 +255,7 @@ async function runOne(
     process.stdout.write(`[worker] completed job ${jobId} (${claim.job.handler})\n`);
   } catch (error) {
     const cancelled = abortController.signal.aborted;
-    const message = error instanceof Error ? error.message : "Local handler failed.";
+    const message = describeError(error);
     log(
       cancelled ? "warn" : "error",
       cancelled ? "Job stopped by request." : `Job failed: ${message}`,
@@ -234,16 +272,17 @@ async function runOne(
       process.stdout.write(`[worker] stopped job ${jobId} (${claim.job.handler})\n`);
       return;
     }
+    const safeMessage = redactWorkerMessage(message);
     await requestJson(config, `${apiPath}/fail`, "POST", {
       leaseToken: claim.leaseToken,
-      errorMessage: message.slice(0, 4000),
+      errorMessage: safeMessage.slice(0, 4000),
       progress: progress("failed"),
     }).catch((reportError) =>
       process.stderr.write(
         `[worker] could not report failure for ${jobId}: ${String(reportError).slice(0, 240)}\n`,
       ),
     );
-    process.stderr.write(`[worker] job ${jobId} failed: ${message.slice(0, 300)}\n`);
+    process.stderr.write(`[worker] job ${jobId} failed: ${safeMessage.slice(0, 300)}\n`);
   } finally {
     clearInterval(heartbeat);
     if (files) await rm(files.directory, { recursive: true, force: true });
