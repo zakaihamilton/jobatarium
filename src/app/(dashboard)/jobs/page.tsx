@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, PageHeader } from "panel-frame-ui";
+import { CellTooltip } from "@/components/jobs/cell-tooltip";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
 import { requireDashboardContext } from "@/lib/dashboard-context";
@@ -99,7 +100,16 @@ export default async function JobsPage({
         </div>
         {result.jobs.length ? (
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table jobs-table">
+              <colgroup>
+                <col className="jobs-col-id" />
+                <col className="jobs-col-handler" />
+                <col className="jobs-col-source-key" />
+                <col className="jobs-col-status" />
+                <col className="jobs-col-attempts" />
+                <col className="jobs-col-created" />
+                <col className="jobs-col-finished" />
+              </colgroup>
               <thead>
                 <tr>
                   {sortColumns.map((column) => {
@@ -137,12 +147,16 @@ export default async function JobsPage({
                   <tr key={job.id}>
                     <td>
                       <Link className="mono" href={`/jobs/${job.id}`}>
-                        {job.id.slice(0, 8)}
+                        <CellTooltip text={job.id.slice(0, 8)} tooltipText={job.id} />
                       </Link>
                     </td>
-                    <td>{job.handler}</td>
                     <td>
-                      <code className="mono">{getJobSourceKey(job.payload) ?? "—"}</code>
+                      <CellTooltip text={job.handler} />
+                    </td>
+                    <td>
+                      <code className="mono">
+                        <CellTooltip text={getJobSourceKey(job.payload) ?? "—"} />
+                      </code>
                     </td>
                     <td>
                       <StatusBadge status={job.state} />
@@ -151,10 +165,12 @@ export default async function JobsPage({
                       {job.attemptCount}/{job.maxAttempts}
                     </td>
                     <td className="muted col-datetime">
-                      {new Date(job.createdAt).toLocaleString()}
+                      <CellTooltip text={new Date(job.createdAt).toLocaleString()} />
                     </td>
                     <td className="muted col-datetime">
-                      {job.finishedAt ? new Date(job.finishedAt).toLocaleString() : "—"}
+                      <CellTooltip
+                        text={job.finishedAt ? new Date(job.finishedAt).toLocaleString() : "—"}
+                      />
                     </td>
                   </tr>
                 ))}

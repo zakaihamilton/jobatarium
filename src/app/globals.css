@@ -224,6 +224,29 @@ a {
   border-collapse: collapse;
   text-align: left;
 }
+.jobs-table {
+  min-width: 1120px;
+  table-layout: fixed;
+}
+.jobs-table .jobs-col-id {
+  width: 8%;
+}
+.jobs-table .jobs-col-handler {
+  width: 18%;
+}
+.jobs-table .jobs-col-source-key {
+  width: 30%;
+}
+.jobs-table .jobs-col-status {
+  width: 12%;
+}
+.jobs-table .jobs-col-attempts {
+  width: 8%;
+}
+.jobs-table .jobs-col-created,
+.jobs-table .jobs-col-finished {
+  width: 12%;
+}
 .data-table th {
   padding: 11px 16px;
   color: var(--pf-muted);
@@ -255,6 +278,60 @@ a {
 }
 .data-table .sort-indicator {
   opacity: 0.72;
+}
+.jobs-table th,
+.jobs-table td {
+  overflow: hidden;
+}
+.jobs-table th {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+.jobs-table td > a {
+  display: block;
+  min-width: 0;
+}
+.jobs-table td > code {
+  display: block;
+  overflow: hidden;
+}
+.cell-tooltip {
+  display: block;
+  min-width: 0;
+  outline: none;
+}
+.cell-tooltip__text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-tooltip:focus-visible .cell-tooltip__text {
+  border-radius: 2px;
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+}
+.cell-tooltip-popover {
+  position: fixed;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(36rem, calc(100vw - 24px));
+  padding: 8px 10px;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-sm);
+  background: var(--pf-text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  color: var(--pf-surface);
+  font-family: var(--pf-font);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  white-space: normal;
+}
+.cell-tooltip-popover.is-above {
+  transform: translateY(-100%);
 }
 .data-table a {
   font-weight: 620;
