@@ -9,6 +9,7 @@ const MAX_ATTEMPTS = 20;
 type PendingCallback = {
   id: string;
   organizationId: string;
+  attemptCount: number;
   payload: Record<string, unknown>;
 };
 
@@ -42,7 +43,8 @@ async function pendingCallbacks(pool: Pool, jobId?: string) {
   const values: unknown[] = [HANDLER, MAX_ATTEMPTS];
   const jobFilter = jobId ? ` AND j.id = $${values.push(jobId)}` : "";
   const result = await pool.query<PendingCallback>(
-    `SELECT j.id, j.organization_id AS "organizationId", j.payload
+    `SELECT j.id, j.organization_id AS "organizationId",
+                j.attempt_count AS "attemptCount", j.payload
 		 FROM jobs j
 		 WHERE j.state = 'succeeded' AND j.handler = $1
 		   AND j.payload #>> '{systemConcepts,completionTarget}' = 'systemconcepts'
@@ -52,6 +54,7 @@ async function pendingCallbacks(pool: Pool, jobId?: string) {
 		     SELECT 1 FROM job_events delivered
 		     WHERE delivered.job_id = j.id
 		       AND delivered.event_type = 'systemconcepts_callback_delivered'
+		       AND COALESCE(NULLIF(delivered.details->>'attemptNumber', '')::int, 1) = j.attempt_count
 		   )
 		   AND (SELECT count(*)::int FROM job_events e
 		        WHERE e.job_id = j.id AND e.event_type = 'systemconcepts_callback_failed') < $2
@@ -68,11 +71,12 @@ async function recordCallbackEvent(
   jobId: string,
   eventType: "systemconcepts_callback_delivered" | "systemconcepts_callback_failed",
   message: string,
+  details: Record<string, unknown> = {},
 ) {
   await pool.query(
     `INSERT INTO job_events (job_id, event_type, message, details)
-		 VALUES ($1, $2, $3, '{}'::jsonb)`,
-    [jobId, eventType, message.slice(0, 500)],
+		 VALUES ($1, $2, $3, $4::jsonb)`,
+    [jobId, eventType, message.slice(0, 500), JSON.stringify(details)],
   );
 }
 
@@ -119,11 +123,14 @@ async function deliverOne(pool: Pool, job: PendingCallback) {
       job.id,
       "systemconcepts_callback_delivered",
       "System Concepts refresh notification accepted.",
+      { attemptNumber: job.attemptCount },
     );
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed.";
-    await recordCallbackEvent(pool, job.id, "systemconcepts_callback_failed", message);
+    await recordCallbackEvent(pool, job.id, "systemconcepts_callback_failed", message, {
+      attemptNumber: job.attemptCount,
+    });
     return false;
   }
 }
