@@ -3,7 +3,7 @@ import { Card, PageHeader } from "panel-frame-ui";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
 import { requireDashboardContext } from "@/lib/dashboard-context";
-import { type JobState, listJobs } from "@/lib/jobs";
+import { getJobSourceKey, type JobState, listJobs } from "@/lib/jobs";
 
 export const metadata = { title: "Jobs" };
 
@@ -65,6 +65,7 @@ export default async function JobsPage({
                 <tr>
                   <th>Job</th>
                   <th>Handler</th>
+                  <th>Source key</th>
                   <th>Status</th>
                   <th>Attempts</th>
                   <th>Created</th>
@@ -80,6 +81,9 @@ export default async function JobsPage({
                       </Link>
                     </td>
                     <td>{job.handler}</td>
+                    <td>
+                      <code className="mono">{getJobSourceKey(job.payload) ?? "—"}</code>
+                    </td>
                     <td>
                       <StatusBadge status={job.state} />
                     </td>

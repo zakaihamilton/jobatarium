@@ -36,6 +36,13 @@ export type JobRow = {
   createdByPrincipalId: string | null;
 };
 
+export function getJobSourceKey(payload: Record<string, unknown>) {
+  const args = payload.arguments;
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  const sourceKey = (args as Record<string, unknown>).sourceKey;
+  return typeof sourceKey === "string" ? sourceKey : null;
+}
+
 const jobColumns = `id, organization_id AS "organizationId", handler, payload, state,
   result, progress, error_message AS "errorMessage", cancel_requested_at AS "cancelRequestedAt",
   attempt_count AS "attemptCount",
