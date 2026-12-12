@@ -159,7 +159,7 @@ export async function listJobs(
     : "created_at DESC, id DESC";
   values.push(limit + 1);
   const result = await pool.query<JobRow>(
-    `SELECT ${jobColumns} FROM jobs WHERE ${where} ORDER BY ${orderBy} LIMIT ${values.length}`,
+    `SELECT ${jobColumns} FROM jobs WHERE ${where} ORDER BY ${orderBy} LIMIT $${values.length}`,
     values,
   );
   const hasMore = result.rows.length > limit;
