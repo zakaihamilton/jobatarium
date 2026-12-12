@@ -5,6 +5,15 @@ import type { Pool, PoolClient } from "pg";
 import { DEFAULT_LEASE_SECONDS, DEFAULT_MAX_ATTEMPTS, retryDelayMs } from "./queue-policy";
 
 export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type JobSortField =
+  | "id"
+  | "handler"
+  | "sourceKey"
+  | "state"
+  | "attemptCount"
+  | "createdAt"
+  | "finishedAt";
+export type SortDirection = "asc" | "desc";
 export type JobActor = {
   organizationId: string;
   subjectId?: string;
@@ -52,6 +61,16 @@ const jobColumns = `id, organization_id AS "organizationId", handler, payload, s
   started_at AS "startedAt", updated_at AS "updatedAt", finished_at AS "finishedAt",
   terminal_at AS "terminalAt", created_by_subject_id AS "createdBySubjectId",
   created_by_principal_id AS "createdByPrincipalId"`;
+
+const jobSortColumns: Record<JobSortField, string> = {
+  id: "id",
+  handler: "handler",
+  sourceKey: "payload #>> '{arguments,sourceKey}'",
+  state: "state",
+  attemptCount: "attempt_count",
+  createdAt: "created_at",
+  finishedAt: "finished_at",
+};
 
 const MAX_STORED_LOG_ENTRIES = 80;
 const MAX_STORED_LOG_MESSAGE_LENGTH = 320;
@@ -118,6 +137,8 @@ export async function listJobs(
     state?: JobState;
     limit?: number;
     cursor?: string;
+    sort?: JobSortField;
+    direction?: SortDirection;
   },
 ) {
   const limit = Math.max(1, Math.min(100, options.limit ?? 30));
@@ -131,9 +152,14 @@ export async function listJobs(
     values.push(options.cursor);
     where += ` AND created_at < (SELECT created_at FROM jobs WHERE id = $${values.length} AND organization_id = $1)`;
   }
+  const sortColumn = options.sort ? jobSortColumns[options.sort] : undefined;
+  const sortDirection = options.direction === "asc" ? "ASC" : "DESC";
+  const orderBy = sortColumn
+    ? `${sortColumn} ${sortDirection} NULLS LAST, id ${sortDirection}`
+    : "created_at DESC, id DESC";
   values.push(limit + 1);
   const result = await pool.query<JobRow>(
-    `SELECT ${jobColumns} FROM jobs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT $${values.length}`,
+    `SELECT ${jobColumns} FROM jobs WHERE ${where} ORDER BY ${orderBy} LIMIT ${values.length}`,
     values,
   );
   const hasMore = result.rows.length > limit;

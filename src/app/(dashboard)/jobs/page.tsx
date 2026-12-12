@@ -3,9 +3,37 @@ import { Card, PageHeader } from "panel-frame-ui";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
 import { requireDashboardContext } from "@/lib/dashboard-context";
-import { getJobSourceKey, type JobState, listJobs } from "@/lib/jobs";
+import {
+  getJobSourceKey,
+  type JobSortField,
+  type JobState,
+  listJobs,
+  type SortDirection,
+} from "@/lib/jobs";
 
 export const metadata = { title: "Jobs" };
+
+const sortColumns: { key: JobSortField; label: string; className?: string }[] = [
+  { key: "id", label: "Job" },
+  { key: "handler", label: "Handler" },
+  { key: "sourceKey", label: "Source key" },
+  { key: "state", label: "Status" },
+  { key: "attemptCount", label: "Attempts" },
+  { key: "createdAt", label: "Created", className: "col-datetime" },
+  { key: "finishedAt", label: "Finished", className: "col-datetime" },
+];
+
+function isJobSortField(value: string | undefined): value is JobSortField {
+  return sortColumns.some((column) => column.key === value);
+}
+
+function jobsHref(state: JobState | undefined, sort: JobSortField, direction: SortDirection) {
+  const query = new URLSearchParams();
+  if (state) query.set("state", state);
+  query.set("sort", sort);
+  query.set("direction", direction);
+  return `/jobs?${query.toString()}`;
+}
 
 export default async function JobsPage({
   searchParams,
@@ -23,9 +51,20 @@ export default async function JobsPage({
   ].includes(rawState ?? "")
     ? (rawState as JobState)
     : undefined;
+  const rawSort = Array.isArray(params.sort) ? params.sort[0] : params.sort;
+  const hasValidSort = isJobSortField(rawSort);
+  const sort: JobSortField = hasValidSort ? rawSort : "createdAt";
+  const rawDirection = Array.isArray(params.direction) ? params.direction[0] : params.direction;
+  const defaultDirection: SortDirection = sort === "createdAt" ? "desc" : "asc";
+  const direction: SortDirection =
+    hasValidSort && (rawDirection === "asc" || rawDirection === "desc")
+      ? rawDirection
+      : defaultDirection;
   const result = await listJobs(await getPool(), organization.organizationId, {
     state,
     limit: 100,
+    sort,
+    direction,
   });
   const filters = ["all", "queued", "running", "succeeded", "failed", "cancelled"];
   return (
@@ -48,7 +87,7 @@ export default async function JobsPage({
             {filters.map((filter) => (
               <Link
                 key={filter}
-                href={filter === "all" ? "/jobs" : `/jobs?state=${filter}`}
+                href={jobsHref(filter === "all" ? undefined : (filter as JobState), sort, direction)}
                 className="filter-link"
                 aria-current={(state ?? "all") === filter ? "page" : undefined}
               >
@@ -63,13 +102,34 @@ export default async function JobsPage({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Job</th>
-                  <th>Handler</th>
-                  <th>Source key</th>
-                  <th>Status</th>
-                  <th>Attempts</th>
-                  <th>Created</th>
-                  <th>Finished</th>
+                  {sortColumns.map((column) => {
+                    const active = sort === column.key;
+                    const nextDirection: SortDirection = active
+                      ? direction === "asc"
+                        ? "desc"
+                        : "asc"
+                      : "asc";
+                    return (
+                      <th
+                        aria-sort={
+                          active ? (direction === "asc" ? "ascending" : "descending") : undefined
+                        }
+                        className={column.className}
+                        key={column.key}
+                      >
+                        <Link
+                          aria-label={`Sort by ${column.label} ${nextDirection === "asc" ? "ascending" : "descending"}`}
+                          className="sort-link"
+                          href={jobsHref(state, column.key, nextDirection)}
+                        >
+                          {column.label}
+                          <span aria-hidden="true" className="sort-indicator">
+                            {active ? (direction === "asc" ? "↑" : "↓") : "↕"}
+                          </span>
+                        </Link>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -90,8 +150,10 @@ export default async function JobsPage({
                     <td>
                       {job.attemptCount}/{job.maxAttempts}
                     </td>
-                    <td className="muted">{new Date(job.createdAt).toLocaleString()}</td>
-                    <td className="muted">
+                    <td className="muted col-datetime">
+                      {new Date(job.createdAt).toLocaleString()}
+                    </td>
+                    <td className="muted col-datetime">
                       {job.finishedAt ? new Date(job.finishedAt).toLocaleString() : "—"}
                     </td>
                   </tr>

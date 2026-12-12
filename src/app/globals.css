@@ -239,6 +239,23 @@ a {
   font-size: 12px;
   vertical-align: middle;
 }
+.data-table .col-datetime {
+  white-space: nowrap;
+}
+.data-table th .sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+.data-table th .sort-link:hover {
+  color: var(--pf-accent);
+}
+.data-table .sort-indicator {
+  opacity: 0.72;
+}
 .data-table a {
   font-weight: 620;
   text-decoration: none;
