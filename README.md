@@ -56,6 +56,10 @@ Create a dedicated `jobatarium` database and workload roles in Nanogres. Set `NA
 
 Run `pnpm db:migrate` against the configured database before serving production traffic. Local migrations may use `LOCAL_DATABASE_URL`; migrations read `.env.local` automatically.
 
+## System Concepts completion callbacks
+
+To refresh session metadata after transcription jobs finish, set `SYSTEMCONCEPTS_JOBATARIUM_CALLBACK_URL` to the deployed System Concepts `/api/jobatarium/completions` endpoint and set `SYSTEMCONCEPTS_JOBATARIUM_CALLBACK_SECRET` to the same private value used by System Concepts as `JOBATARIUM_CALLBACK_SECRET`. The completion dispatcher runs immediately after a successful job report and retries pending notifications from the five-minute Vercel Cron. Configure `CRON_SECRET` for that cron route.
+
 ## Private artifact storage
 
 Create a **new, private DigitalOcean Spaces bucket** for Jobatarium artifacts. Keep it separate from PostParticle. Set:

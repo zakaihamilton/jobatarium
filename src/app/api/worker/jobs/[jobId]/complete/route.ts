@@ -4,6 +4,7 @@ import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-re
 import { finishJob, workerForActor } from "@/lib/jobs";
 import { authorizeRequest } from "@/lib/perminister";
 import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { dispatchSystemConceptsCallbacks } from "@/lib/systemconcepts-callback";
 
 export const runtime = "nodejs";
 
@@ -45,6 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ jobId:
       outputArtifactIds: outputArtifactIds as string[],
     });
     if (!job) return apiError("The job lease is invalid or expired.", 409);
+    await dispatchSystemConceptsCallbacks(pool, jobId).catch(() => undefined);
     return Response.json({ job }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Could not complete job.", 409);

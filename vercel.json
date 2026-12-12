@@ -1,4 +1,10 @@
 {
   "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm db:migrate && pnpm build; else pnpm build; fi",
-  "crons": [{ "path": "/api/cron/retention", "schedule": "17 3 * * *" }]
+  "crons": [
+    { "path": "/api/cron/retention", "schedule": "17 3 * * *" },
+    {
+      "path": "/api/cron/systemconcepts-callbacks",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
