@@ -1,7 +1,12 @@
 .page {
   min-height: 100vh;
   color: var(--pf-text);
-  background: var(--pf-background);
+  background-color: var(--pf-background);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--pf-border-strong) 45%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
 }
 
 .shell {
@@ -26,8 +31,9 @@
   align-items: center;
   gap: 10px;
   color: var(--pf-text);
+  font-family: var(--pf-font-display);
   font-size: 16px;
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: -0.035em;
   text-decoration: none;
 }
@@ -82,7 +88,7 @@
   justify-content: center;
   gap: 9px;
   border: 1px solid var(--pf-accent);
-  border-radius: 7px;
+  border-radius: 4px;
   color: var(--pf-accent-contrast);
   background: var(--pf-accent);
   font-size: 13px;
@@ -131,9 +137,12 @@
 .sectionEyebrow {
   margin: 0;
   color: var(--pf-accent);
-  font-size: 13px;
-  font-weight: 650;
+  font-family: var(--pf-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   line-height: 1.45;
+  text-transform: uppercase;
 }
 
 .eyebrow {
@@ -144,9 +153,10 @@
   max-width: 620px;
   margin: 0;
   color: var(--pf-text);
+  font-family: var(--pf-font-display);
   font-size: clamp(44px, 5.1vw, 72px);
-  font-weight: 720;
-  letter-spacing: -0.065em;
+  font-weight: 700;
+  letter-spacing: -0.055em;
   line-height: 1.02;
 }
 
@@ -217,10 +227,10 @@
 
 .previewCard {
   overflow: hidden;
-  border: 1px solid var(--pf-border);
-  border-radius: 12px;
+  border: 1px solid var(--pf-border-strong);
+  border-radius: 6px;
   background: var(--pf-surface);
-  box-shadow: 0 20px 54px color-mix(in srgb, var(--pf-text) 8%, transparent);
+  box-shadow: none;
 }
 
 .previewHeader {
@@ -228,8 +238,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 24px;
+  padding: 20px 24px;
   border-bottom: 1px solid var(--pf-border);
+  background: var(--pf-surface-raised);
 }
 
 .previewBrand {
@@ -249,14 +260,17 @@
 .previewKicker {
   margin: 0 0 4px;
   color: var(--pf-muted);
+  font-family: var(--pf-font-mono);
   font-size: 11px;
-  font-weight: 550;
-  letter-spacing: 0.025em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .previewTitle {
   margin: 0;
   color: var(--pf-text);
+  font-family: var(--pf-font-display);
   font-size: 20px;
   font-weight: 680;
   letter-spacing: -0.04em;
@@ -265,10 +279,13 @@
 .sampleBadge {
   flex: 0 0 auto;
   padding: 5px 8px;
-  border: 1px solid var(--pf-border);
-  border-radius: 5px;
+  border: 1px solid var(--pf-border-strong);
+  border-radius: 3px;
   color: var(--pf-muted);
-  font-size: 10px;
+  font-family: var(--pf-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .jobList {
@@ -303,7 +320,7 @@
 
 .jobHandler {
   color: var(--pf-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--pf-font-mono);
   font-size: 11px;
 }
 
@@ -312,9 +329,12 @@
   align-items: center;
   gap: 7px;
   padding: 5px 8px;
-  border-radius: 4px;
+  border-radius: 3px;
+  font-family: var(--pf-font-mono);
   font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -367,15 +387,15 @@
 
 .sectionEyebrow {
   margin-bottom: 9px;
-  font-size: 12px;
 }
 
 .sectionTitle {
   margin: 0;
   color: var(--pf-text);
+  font-family: var(--pf-font-display);
   font-size: clamp(25px, 3vw, 38px);
   font-weight: 680;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.045em;
   line-height: 1.12;
 }
 
@@ -392,20 +412,23 @@
   min-width: 0;
   padding: 21px 20px 22px;
   border: 1px solid var(--pf-border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--pf-surface);
 }
 
 .stepNumber {
   color: var(--pf-accent);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  font-weight: 650;
+  font-family: var(--pf-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .stepTitle {
   margin: 21px 0 8px;
   color: var(--pf-text);
+  font-family: var(--pf-font-display);
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.025em;
@@ -442,8 +465,8 @@
 .apiPanel {
   overflow: hidden;
   margin-top: 22px;
-  border: 1px solid var(--pf-border);
-  border-radius: 8px;
+  border: 1px solid var(--pf-border-strong);
+  border-radius: 6px;
   background: var(--pf-surface);
 }
 
@@ -454,9 +477,13 @@
   gap: 16px;
   padding: 11px 14px;
   border-bottom: 1px solid var(--pf-border);
+  background: var(--pf-surface-raised);
   color: var(--pf-text);
+  font-family: var(--pf-font-mono);
   font-size: 11px;
-  font-weight: 620;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .codeLanguage {
@@ -470,7 +497,7 @@
   margin: 0;
   padding: 15px 16px 17px;
   color: var(--pf-text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--pf-font-mono);
   font-size: 11px;
   line-height: 1.75;
   white-space: pre;

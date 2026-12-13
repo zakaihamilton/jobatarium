@@ -18,10 +18,10 @@ const sortColumns: { key: JobSortField; label: string; className?: string }[] = 
   { key: "id", label: "Job" },
   { key: "handler", label: "Handler" },
   { key: "sourceKey", label: "Source key" },
-  { key: "state", label: "Status" },
-  { key: "attemptCount", label: "Attempts" },
-  { key: "createdAt", label: "Created", className: "col-datetime" },
-  { key: "finishedAt", label: "Finished", className: "col-datetime" },
+  { key: "state", label: "Status", className: "col-status" },
+  { key: "attemptCount", label: "Attempts", className: "col-num" },
+  { key: "createdAt", label: "Created", className: "col-num col-datetime" },
+  { key: "finishedAt", label: "Finished", className: "col-num col-datetime" },
 ];
 
 function isJobSortField(value: string | undefined): value is JobSortField {
@@ -88,7 +88,11 @@ export default async function JobsPage({
             {filters.map((filter) => (
               <Link
                 key={filter}
-                href={jobsHref(filter === "all" ? undefined : (filter as JobState), sort, direction)}
+                href={jobsHref(
+                  filter === "all" ? undefined : (filter as JobState),
+                  sort,
+                  direction,
+                )}
                 className="filter-link"
                 aria-current={(state ?? "all") === filter ? "page" : undefined}
               >
@@ -158,16 +162,16 @@ export default async function JobsPage({
                         <CellTooltip text={getJobSourceKey(job.payload) ?? "—"} />
                       </code>
                     </td>
-                    <td>
+                    <td className="col-status">
                       <StatusBadge status={job.state} />
                     </td>
-                    <td>
+                    <td className="col-num">
                       {job.attemptCount}/{job.maxAttempts}
                     </td>
-                    <td className="muted col-datetime">
+                    <td className="muted col-num col-datetime">
                       <CellTooltip text={new Date(job.createdAt).toLocaleString()} />
                     </td>
-                    <td className="muted col-datetime">
+                    <td className="muted col-num col-datetime">
                       <CellTooltip
                         text={job.finishedAt ? new Date(job.finishedAt).toLocaleString() : "—"}
                       />

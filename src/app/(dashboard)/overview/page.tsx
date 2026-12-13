@@ -1,21 +1,10 @@
 import Link from "next/link";
-import { Badge, Card, PageHeader } from "panel-frame-ui";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
 import { requireDashboardContext } from "@/lib/dashboard-context";
 import { getJobSourceKey, listJobs } from "@/lib/jobs";
 
 export const metadata = { title: "Overview" };
-
-function Metric({ label, value, detail }: { label: string; value: number; detail: string }) {
-  return (
-    <Card className="stat-card">
-      <p>{label}</p>
-      <strong>{value.toLocaleString()}</strong>
-      <div className="stat-caption">{detail}</div>
-    </Card>
-  );
-}
 
 export default async function OverviewPage() {
   const { organization } = await requireDashboardContext();
@@ -28,43 +17,53 @@ export default async function OverviewPage() {
     `SELECT count(*)::int AS count FROM workers WHERE organization_id = $1 AND status = 'active'`,
     [organization.organizationId],
   );
-  const recent = await listJobs(pool, organization.organizationId, { limit: 8 });
+  const recent = await listJobs(pool, organization.organizationId, { limit: 12 });
   const byState = Object.fromEntries(counts.rows.map((item) => [item.state, item.count]));
   const total = counts.rows.reduce((sum, item) => sum + item.count, 0);
+  const activeWorkers = workers.rows[0]?.count ?? 0;
+
   return (
     <div className="page-stack">
-      <div className="page-header-row">
-        <PageHeader
-          eyebrow={organization.organizationName}
-          title="Overview"
-          description="A live view of the work moving through your local queue."
-        />
-        <div className="page-actions">
-          <Link className="primary-link" href="/jobs/new">
-            Submit a job <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </div>
-      <div className="stats-grid">
-        <Metric label="Jobs submitted" value={total} detail="Across this organization" />
-        <Metric label="Queued" value={byState.queued ?? 0} detail="Ready for a compatible worker" />
-        <Metric label="Running" value={byState.running ?? 0} detail="Currently leased to workers" />
-        <Metric
-          label="Active workers"
-          value={workers.rows[0]?.count ?? 0}
-          detail="Connected to this queue"
-        />
-      </div>
-      <Card className="panel-card">
-        <div className="panel-heading">
-          <div>
-            <h2>Recent jobs</h2>
-            <p>Latest activity across the organization</p>
+      <section className="workbench" aria-label="Queue overview">
+        <header className="workbench-header">
+          <div className="workbench-title-group">
+            <h1>Overview</h1>
+            <span className="workbench-live-dot">
+              {activeWorkers} {activeWorkers === 1 ? "worker" : "workers"} online
+            </span>
           </div>
-          <Link href="/jobs" className="subtle-link">
-            View all jobs →
+          <div className="page-actions">
+            <Link className="primary-link" href="/jobs/new">
+              Submit job <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+        </header>
+        <nav className="telemetry-bar" aria-label="Queue state filters">
+          <Link className="telemetry-item" data-active="true" href="/jobs">
+            <span>All</span>
+            <span className="telemetry-count">{total.toLocaleString()}</span>
           </Link>
-        </div>
+          <Link className="telemetry-item" href="/jobs?state=running">
+            <span aria-hidden="true" className="telemetry-dot is-accent" />
+            <span>Running</span>
+            <span className="telemetry-count">{(byState.running ?? 0).toLocaleString()}</span>
+          </Link>
+          <Link className="telemetry-item" href="/jobs?state=queued">
+            <span aria-hidden="true" className="telemetry-dot is-warning" />
+            <span>Queued</span>
+            <span className="telemetry-count">{(byState.queued ?? 0).toLocaleString()}</span>
+          </Link>
+          <Link className="telemetry-item" href="/jobs?state=succeeded">
+            <span aria-hidden="true" className="telemetry-dot is-success" />
+            <span>Succeeded</span>
+            <span className="telemetry-count">{(byState.succeeded ?? 0).toLocaleString()}</span>
+          </Link>
+          <Link className="telemetry-item" href="/jobs?state=failed">
+            <span aria-hidden="true" className="telemetry-dot is-danger" />
+            <span>Failed</span>
+            <span className="telemetry-count">{(byState.failed ?? 0).toLocaleString()}</span>
+          </Link>
+        </nav>
         {recent.jobs.length ? (
           <div className="table-scroll">
             <table className="data-table">
@@ -73,9 +72,9 @@ export default async function OverviewPage() {
                   <th>Job</th>
                   <th>Handler</th>
                   <th>Source key</th>
-                  <th>Status</th>
-                  <th>Attempt</th>
-                  <th>Submitted</th>
+                  <th className="col-status">Status</th>
+                  <th className="col-num">Attempt</th>
+                  <th className="col-num">Submitted</th>
                 </tr>
               </thead>
               <tbody>
@@ -90,13 +89,13 @@ export default async function OverviewPage() {
                     <td>
                       <code className="mono">{getJobSourceKey(job.payload) ?? "—"}</code>
                     </td>
-                    <td>
+                    <td className="col-status">
                       <StatusBadge status={job.state} />
                     </td>
-                    <td>
+                    <td className="col-num">
                       {job.attemptCount}/{job.maxAttempts}
                     </td>
-                    <td className="muted">{new Date(job.createdAt).toLocaleString()}</td>
+                    <td className="muted col-num">{new Date(job.createdAt).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -107,15 +106,18 @@ export default async function OverviewPage() {
             No jobs yet. Submit your first job to start a local queue.
           </div>
         )}
-      </Card>
-      <div className="quick-note">
-        <Badge tone="accent">Local first</Badge>
-        <span>
-          Jobs stay in your organization’s queue. Only registered workers with a matching handler
-          can claim them.
-        </span>
-        <Link href="/workers">Set up a worker →</Link>
-      </div>
+        <footer className="workbench-footer">
+          <span>{organization.organizationName}</span>
+          <div className="workbench-footer-links">
+            <Link href="/jobs" className="subtle-link">
+              View all jobs →
+            </Link>
+            <Link href="/workers" className="subtle-link">
+              Workers →
+            </Link>
+          </div>
+        </footer>
+      </section>
     </div>
   );
 }

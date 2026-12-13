@@ -28,6 +28,66 @@ const jobStates = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+const sampleJobs = [
+  {
+    id: "7d2b0e31",
+    handler: "ollama.generate",
+    state: "running",
+    worker: "studio-mac-mini",
+    created: "2 min ago",
+  },
+  {
+    id: "f19c4a08",
+    handler: "pdf.extract",
+    state: "running",
+    worker: "studio-mac-mini",
+    created: "4 min ago",
+  },
+  {
+    id: "4e01ba72",
+    handler: "mcp.notes.search",
+    state: "queued",
+    worker: "Any compatible",
+    created: "8 min ago",
+  },
+  {
+    id: "90a5c7f2",
+    handler: "demo.echo",
+    state: "succeeded",
+    worker: "home-server",
+    created: "12 min ago",
+  },
+  {
+    id: "3c8d11e4",
+    handler: "whisper.transcribe",
+    state: "failed",
+    worker: "gpu-workstation",
+    created: "19 min ago",
+  },
+  {
+    id: "a6b209d5",
+    handler: "ollama.embed",
+    state: "succeeded",
+    worker: "home-server",
+    created: "24 min ago",
+  },
+] as const;
+
+type PreviewStatusFilter = "all" | "running" | "queued" | "succeeded" | "failed";
+
+const filterTabs: Array<{
+  key: PreviewStatusFilter;
+  label: string;
+  count: string;
+  dotClass?: string;
+}> = [
+  { key: "all", label: "All", count: "248" },
+  { key: "running", label: "Running", count: "3", dotClass: "is-accent" },
+  { key: "queued", label: "Queued", count: "12", dotClass: "is-warning" },
+  { key: "succeeded", label: "Succeeded", count: "218", dotClass: "is-success" },
+  { key: "failed", label: "Failed", count: "15", dotClass: "is-danger" },
+];
+
 const sampleLogs = [
   { time: "15:01:08", level: "info", message: "Attempt 1 started for ollama.generate." },
   { time: "15:01:08", level: "info", message: "Downloading 1 input artifact." },
@@ -89,10 +149,13 @@ const fixtures = {
 export function PreviewClient() {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
+  const [statusFilter, setStatusFilter] = useState<PreviewStatusFilter>("all");
   const fixture = fixtures[screen as keyof typeof fixtures];
   const metrics = fixture.metrics.map(([label, value]) =>
     screen === "detail" && label === "Status" ? [label, jobState] : [label, value],
   );
+  const visibleJobs =
+    statusFilter === "all" ? sampleJobs : sampleJobs.filter((job) => job.state === statusFilter);
   const attemptState = jobState === "queued" ? "failed" : jobState;
   const navigation = (
     <nav aria-label="Jobatarium preview pages" className="pf-sidebar-group">
@@ -154,153 +217,179 @@ export function PreviewClient() {
       >
         <main className="preview-content">
           {screen === "detail" ? (
-            <div className="page-header-row preview-detail-header">
-              <PageHeader
-                eyebrow={fixture.eyebrow}
-                title={fixture.title}
-                description={fixture.description}
-              />
-              <div className="page-actions">
-                <StatusBadge status={jobState} />
-                {jobState === "failed" ? (
-                  <Tooltip
-                    content="Queue another attempt. Earlier logs stay available."
-                    label="Retry job"
-                    placement="bottom"
-                  >
-                    <Button variant="secondary" type="button">
-                      Retry job
-                    </Button>
-                  </Tooltip>
-                ) : jobState === "queued" || jobState === "running" ? (
-                  <Tooltip
-                    content="Cancel a queued job or ask its worker to stop."
-                    label="Stop job"
-                    placement="bottom"
-                    wrapperClassName="job-action-tooltip job-action-stop"
-                  >
-                    <Button variant="secondary" type="button">
-                      Stop job
-                    </Button>
-                  </Tooltip>
-                ) : (
-                  <Tooltip
-                    content="Start a fresh run while keeping previous attempt logs."
-                    label="Restart job"
-                    placement="bottom"
-                  >
-                    <Button variant="secondary" type="button">
-                      Restart job
-                    </Button>
-                  </Tooltip>
-                )}
+            <>
+              <div className="page-header-row preview-detail-header">
+                <PageHeader
+                  eyebrow={fixture.eyebrow}
+                  title={fixture.title}
+                  description={fixture.description}
+                />
+                <div className="page-actions">
+                  <StatusBadge status={jobState} />
+                  {jobState === "failed" ? (
+                    <Tooltip
+                      content="Queue another attempt. Earlier logs stay available."
+                      label="Retry job"
+                      placement="bottom"
+                    >
+                      <Button variant="secondary" type="button">
+                        Retry job
+                      </Button>
+                    </Tooltip>
+                  ) : jobState === "queued" || jobState === "running" ? (
+                    <Tooltip
+                      content="Cancel a queued job or ask its worker to stop."
+                      label="Stop job"
+                      placement="bottom"
+                      wrapperClassName="job-action-tooltip job-action-stop"
+                    >
+                      <Button variant="secondary" type="button">
+                        Stop job
+                      </Button>
+                    </Tooltip>
+                  ) : (
+                    <Tooltip
+                      content="Start a fresh run while keeping previous attempt logs."
+                      label="Restart job"
+                      placement="bottom"
+                    >
+                      <Button variant="secondary" type="button">
+                        Restart job
+                      </Button>
+                    </Tooltip>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <PageHeader
-              eyebrow={fixture.eyebrow}
-              title={fixture.title}
-              description={fixture.description}
-            />
-          )}
-          <div className="preview-metrics">
-            {metrics.map(([label, value]) => (
-              <div key={label} className="preview-metric">
-                <small>{label}</small>
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-          {screen === "detail" ? (
-            <div className="detail-grid">
-              <Card className="panel-card worker-logs-card">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Worker logs</h2>
-                    <p>Activity captured for each attempt</p>
+              <div className="preview-metrics">
+                {metrics.map(([label, value]) => (
+                  <div key={label} className="preview-metric">
+                    <small>{label}</small>
+                    <strong>{value}</strong>
                   </div>
-                  <Tooltip
-                    content="Logs are saved per attempt and sanitized before storage."
-                    label="About worker logs"
-                    placement="left"
-                  >
-                    <Badge>1 attempt</Badge>
-                  </Tooltip>
-                </div>
-                <div className="worker-attempts">
-                  <details className="worker-attempt" open>
-                    <summary className="worker-attempt-summary">
-                      <span className="worker-attempt-heading">
-                        <strong>Attempt 1</strong>
-                        <StatusBadge status={attemptState} />
-                      </span>
-                      <small>
-                        Nov 30, 2026, 3:01 PM
-                        {jobState === "running" ? " · in progress" : " · finished 3:01:45 PM"}
-                      </small>
-                      <span className="worker-log-count">4 entries</span>
-                    </summary>
-                    <div className="worker-log-content">
-                      <ol className="worker-log-list">
-                        {sampleLogs.map((log) => (
-                          <li
-                            className="worker-log-item"
-                            key={`${log.time}-${log.level}-${log.message}`}
-                          >
-                            <time>{log.time}</time>
-                            <span className={`worker-log-level ${log.level}`}>{log.level}</span>
-                            <p>{log.message}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  </details>
-                </div>
-              </Card>
-              <div className="page-stack">
-                <Card className="panel-card">
+                ))}
+              </div>
+              <div className="detail-grid">
+                <Card className="panel-card worker-logs-card">
                   <div className="panel-heading">
                     <div>
-                      <h2>Run details</h2>
-                      <p>Current queue state</p>
+                      <h2>Worker logs</h2>
+                      <p>Activity captured for each attempt</p>
                     </div>
+                    <Tooltip
+                      content="Logs are saved per attempt and sanitized before storage."
+                      label="About worker logs"
+                      placement="left"
+                    >
+                      <Badge>1 attempt</Badge>
+                    </Tooltip>
                   </div>
-                  <div className="panel-body">
-                    <div className="preview-state-control">
-                      <PreviewDropdown
-                        label="Synthetic job state"
-                        value={jobState}
-                        options={jobStates}
-                        onSelect={setJobState}
-                      />
-                      <p className="preview-only-note">
-                        The preview action is visual only and never sends a request.
-                      </p>
-                    </div>
-                    <dl className="detail-list">
-                      <dt>Status</dt>
-                      <dd>
-                        <StatusBadge status={jobState} />
-                      </dd>
-                      <dt>Attempts</dt>
-                      <dd>1 of 5</dd>
-                      <dt>Worker</dt>
-                      <dd>studio-mac-mini</dd>
-                      <dt>Lease</dt>
-                      <dd>38 seconds</dd>
-                    </dl>
+                  <div className="worker-attempts">
+                    <details className="worker-attempt" open>
+                      <summary className="worker-attempt-summary">
+                        <span className="worker-attempt-heading">
+                          <strong>Attempt 1</strong>
+                          <StatusBadge status={attemptState} />
+                        </span>
+                        <small>
+                          Nov 30, 2026, 3:01 PM
+                          {jobState === "running" ? " · in progress" : " · finished 3:01:45 PM"}
+                        </small>
+                        <span className="worker-log-count">4 entries</span>
+                      </summary>
+                      <div className="worker-log-content">
+                        <ol className="worker-log-list">
+                          {sampleLogs.map((log) => (
+                            <li
+                              className="worker-log-item"
+                              key={`${log.time}-${log.level}-${log.message}`}
+                            >
+                              <time>{log.time}</time>
+                              <span className={`worker-log-level ${log.level}`}>{log.level}</span>
+                              <p>{log.message}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    </details>
                   </div>
                 </Card>
-              </div>
-            </div>
-          ) : (
-            <Card className="panel-card">
-              <div className="panel-heading">
-                <div>
-                  <h2>Recent jobs</h2>
-                  <p>Example rows for layout review</p>
+                <div className="page-stack">
+                  <Card className="panel-card">
+                    <div className="panel-heading">
+                      <div>
+                        <h2>Run details</h2>
+                        <p>Current queue state</p>
+                      </div>
+                    </div>
+                    <div className="panel-body">
+                      <div className="preview-state-control">
+                        <PreviewDropdown
+                          label="Synthetic job state"
+                          value={jobState}
+                          options={jobStates}
+                          onSelect={setJobState}
+                        />
+                        <p className="preview-only-note">
+                          The preview action is visual only and never sends a request.
+                        </p>
+                      </div>
+                      <dl className="detail-list">
+                        <dt>Status</dt>
+                        <dd>
+                          <StatusBadge status={jobState} />
+                        </dd>
+                        <dt>Attempts</dt>
+                        <dd>1 of 5</dd>
+                        <dt>Worker</dt>
+                        <dd>studio-mac-mini</dd>
+                        <dt>Lease</dt>
+                        <dd>38 seconds</dd>
+                      </dl>
+                    </div>
+                  </Card>
                 </div>
-                <Badge tone="accent">Sample data</Badge>
+              </div>
+            </>
+          ) : (
+            <section className="workbench" aria-label={`${fixture.title} workbench`}>
+              <header className="workbench-header">
+                <div className="workbench-title-group">
+                  <h1>{fixture.title}</h1>
+                  <span className="workbench-live-dot">4 workers online</span>
+                </div>
+                <div className="page-actions">
+                  <button
+                    className="subtle-link"
+                    onClick={() => setScreen("detail")}
+                    style={{ background: "transparent", border: 0, cursor: "pointer", padding: 0 }}
+                    type="button"
+                  >
+                    Inspect sample run →
+                  </button>
+                </div>
+              </header>
+              <div
+                className="telemetry-bar"
+                role="tablist"
+                aria-label="Filter sample jobs by state"
+              >
+                {filterTabs.map((tab) => (
+                  <button
+                    aria-selected={statusFilter === tab.key}
+                    className="telemetry-item"
+                    data-active={statusFilter === tab.key ? "true" : undefined}
+                    key={tab.key}
+                    onClick={() => setStatusFilter(tab.key)}
+                    role="tab"
+                    type="button"
+                  >
+                    {tab.dotClass ? (
+                      <span aria-hidden="true" className={`telemetry-dot ${tab.dotClass}`} />
+                    ) : null}
+                    <span>{tab.label}</span>
+                    <span className="telemetry-count">{tab.count}</span>
+                  </button>
+                ))}
               </div>
               <div className="table-scroll">
                 <table className="data-table">
@@ -308,49 +397,35 @@ export function PreviewClient() {
                     <tr>
                       <th>Job</th>
                       <th>Handler</th>
-                      <th>Status</th>
+                      <th className="col-status">Status</th>
                       <th>Worker</th>
-                      <th>Created</th>
+                      <th className="col-num">Created</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td>
-                        <span className="mono">7d2b0e31</span>
-                      </td>
-                      <td>ollama.generate</td>
-                      <td>
-                        <Badge tone="accent">running</Badge>
-                      </td>
-                      <td>studio-mac-mini</td>
-                      <td className="muted">2 min ago</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <span className="mono">90a5c7f2</span>
-                      </td>
-                      <td>demo.echo</td>
-                      <td>
-                        <Badge tone="success">succeeded</Badge>
-                      </td>
-                      <td>home-server</td>
-                      <td className="muted">8 min ago</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <span className="mono">4e01ba72</span>
-                      </td>
-                      <td>mcp.notes.search</td>
-                      <td>
-                        <Badge tone="warning">queued</Badge>
-                      </td>
-                      <td>Any compatible</td>
-                      <td className="muted">12 min ago</td>
-                    </tr>
+                    {visibleJobs.map((job) => (
+                      <tr key={job.id}>
+                        <td>
+                          <span className="mono">{job.id}</span>
+                        </td>
+                        <td>{job.handler}</td>
+                        <td className="col-status">
+                          <span className={`status-inline is-${job.state}`}>{job.state}</span>
+                        </td>
+                        <td>{job.worker}</td>
+                        <td className="muted col-num">{job.created}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-            </Card>
+              <footer className="workbench-footer">
+                <span>
+                  Showing {visibleJobs.length} of {sampleJobs.length} synthetic runs
+                </span>
+                <span className="mono">Orchard Studio · lease 60s</span>
+              </footer>
+            </section>
           )}
         </main>
       </DashboardShell>
