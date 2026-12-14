@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   DashboardShell,
   PageHeader,
   ThemeControl,
@@ -146,9 +147,18 @@ const fixtures = {
   },
 };
 
+const overviewMetricHelp: Record<string, string> = {
+  "Running now": "Jobs a worker has claimed and is executing.",
+  Waiting: "Jobs in the queue, including jobs waiting for a retry delay.",
+  "Average execution":
+    "Average time per completed job in this queue run. Retries count toward execution time; waiting between attempts does not.",
+  "Workers online": "Workers currently registered as active in your organization.",
+};
+
 export function PreviewClient() {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
+  const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<PreviewStatusFilter>("all");
   const fixture = fixtures[screen as keyof typeof fixtures];
   const metrics = fixture.metrics.map(([label, value]) =>
@@ -161,16 +171,19 @@ export function PreviewClient() {
     <nav aria-label="Jobatarium preview pages" className="pf-sidebar-group">
       <p className="pf-sidebar-group-label">Execution</p>
       {screens.map((item) => (
-        <button
-          aria-pressed={screen === item.value}
+        <a
+          aria-current={screen === item.value ? "page" : undefined}
           className="pf-sidebar-link"
           data-active={screen === item.value ? "true" : undefined}
+          href={`#${item.value}`}
           key={item.value}
-          onClick={() => setScreen(item.value)}
-          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            setScreen(item.value);
+          }}
         >
           {item.label}
-        </button>
+        </a>
       ))}
     </nav>
   );
@@ -183,6 +196,7 @@ export function PreviewClient() {
         utilities={<Badge tone="success">No login</Badge>}
       >
         <PreviewDropdown
+          key={screen}
           label="Preview page"
           value={screen}
           options={screens}
@@ -243,7 +257,11 @@ export function PreviewClient() {
                       placement="bottom"
                       wrapperClassName="job-action-tooltip job-action-stop"
                     >
-                      <Button variant="secondary" type="button">
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => setStopDialogOpen(true)}
+                      >
                         Stop job
                       </Button>
                     </Tooltip>
@@ -324,6 +342,7 @@ export function PreviewClient() {
                     <div className="panel-body">
                       <div className="preview-state-control">
                         <PreviewDropdown
+                          key={jobState}
                           label="Synthetic job state"
                           value={jobState}
                           options={jobStates}
@@ -373,39 +392,61 @@ export function PreviewClient() {
                   <div className="preview-metrics">
                     {metrics.map(([label, value]) => (
                       <div key={label} className="preview-metric">
-                        <small>{label}</small>
+                        <div className="preview-metric-label">
+                          <small>{label}</small>
+                          <Tooltip
+                            content={overviewMetricHelp[label]}
+                            label={label}
+                            placement="top"
+                            targetClassName="queue-section-info"
+                          />
+                        </div>
                         <strong>{value}</strong>
                       </div>
                     ))}
                   </div>
-                  <div className="queue-preview-grid">
-                    {sampleJobs
-                      .filter((job) => job.state === "running" || job.state === "queued")
-                      .map((job, index) => (
-                        <article className={`queue-preview-card is-${job.state}`} key={job.id}>
-                          <div className="queue-preview-card-top">
-                            <span className={`status-inline is-${job.state}`}>{job.state}</span>
-                            <span className="mono">{job.id}</span>
-                          </div>
-                          <h2>{job.handler}</h2>
-                          <div className="queue-preview-details">
-                            <span>
+                  <section className="queue-preview-section" aria-label="Live queue job progress">
+                    <div className="queue-preview-heading">
+                      <div>
+                        <span className="queue-dashboard-eyebrow">Live queue</span>
+                        <h2>Job progress</h2>
+                      </div>
+                      <Tooltip
+                        content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
+                        label="Job progress"
+                        placement="top"
+                        targetClassName="queue-section-info"
+                      />
+                    </div>
+                    <div className="queue-preview-grid">
+                      {sampleJobs
+                        .filter((job) => job.state === "running" || job.state === "queued")
+                        .map((job, index) => (
+                          <article className={`queue-preview-card is-${job.state}`} key={job.id}>
+                            <div className="queue-preview-card-top">
+                              <span className={`status-inline is-${job.state}`}>{job.state}</span>
+                              <span className="mono">{job.id}</span>
+                            </div>
+                            <h2>{job.handler}</h2>
+                            <div className="queue-preview-details">
+                              <span>
+                                {job.state === "running"
+                                  ? `${index + 2}m 18s executing`
+                                  : "Waiting for a worker"}
+                              </span>
+                              <span>{job.worker}</span>
+                            </div>
+                            <p>
                               {job.state === "running"
-                                ? `${index + 2}m 18s executing`
-                                : "Waiting for a worker"}
-                            </span>
-                            <span>{job.worker}</span>
-                          </div>
-                          <p>
-                            {job.state === "running"
-                              ? index === 0
-                                ? "Starting handler; checking local model availability."
-                                : "Processing input and reporting worker progress."
-                              : "Queued and ready for a compatible worker."}
-                          </p>
-                        </article>
-                      ))}
-                  </div>
+                                ? index === 0
+                                  ? "Starting handler; checking local model availability."
+                                  : "Processing input and reporting worker progress."
+                                : "Queued and ready for a compatible worker."}
+                            </p>
+                          </article>
+                        ))}
+                    </div>
+                  </section>
                 </>
               ) : (
                 <>
@@ -474,6 +515,22 @@ export function PreviewClient() {
           )}
         </main>
       </DashboardShell>
+      <ConfirmDialog
+        open={stopDialogOpen}
+        onOpenChange={setStopDialogOpen}
+        title={jobState === "queued" ? "Cancel queued job?" : "Stop running job?"}
+        description={
+          jobState === "queued"
+            ? "This will cancel the sample job before a worker starts it."
+            : "This asks the sample worker to stop its attempt. The preview is synthetic and no request is sent."
+        }
+        confirmLabel={jobState === "queued" ? "Cancel job" : "Stop job"}
+        cancelLabel="Keep job"
+        onConfirm={() => {
+          setStopDialogOpen(false);
+          setJobState("cancelled");
+        }}
+      />
     </div>
   );
 }
