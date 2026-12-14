@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button, Tooltip } from "panel-frame-ui";
+import { Button, ConfirmDialog, Tooltip } from "panel-frame-ui";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -29,6 +29,7 @@ export function JobActions({
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Action | null>(null);
+  const [stopDialogOpen, setStopDialogOpen] = useState(false);
 
   async function runAction(action: Action) {
     setError("");
@@ -79,7 +80,7 @@ export function JobActions({
         <Button
           variant="secondary"
           type="button"
-          onClick={() => runAction("stop")}
+          onClick={() => setStopDialogOpen(true)}
           disabled={busy !== null || cancelRequested}
         >
           {busy === "stop" ? "Stopping…" : cancelRequested ? "Stop requested" : "Stop job"}
@@ -120,6 +121,24 @@ export function JobActions({
           {error}
         </small>
       ) : null}
+      <ConfirmDialog
+        open={stopDialogOpen}
+        onOpenChange={setStopDialogOpen}
+        title={state === "queued" ? "Cancel queued job?" : "Stop running job?"}
+        description={
+          state === "queued"
+            ? "This will cancel the job before a worker starts it."
+            : "This asks the current worker to stop its attempt. The worker may need a moment to respond."
+        }
+        confirmLabel={state === "queued" ? "Cancel job" : "Stop job"}
+        cancelLabel="Keep job"
+        confirmDisabled={busy !== null}
+        cancelDisabled={busy !== null}
+        onConfirm={() => {
+          setStopDialogOpen(false);
+          void runAction("stop");
+        }}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   DashboardShell,
   PageHeader,
   ThemeControl,
@@ -157,6 +158,7 @@ const overviewMetricHelp: Record<string, string> = {
 export function PreviewClient() {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
+  const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<PreviewStatusFilter>("all");
   const fixture = fixtures[screen as keyof typeof fixtures];
   const metrics = fixture.metrics.map(([label, value]) =>
@@ -255,7 +257,11 @@ export function PreviewClient() {
                       placement="bottom"
                       wrapperClassName="job-action-tooltip job-action-stop"
                     >
-                      <Button variant="secondary" type="button">
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => setStopDialogOpen(true)}
+                      >
                         Stop job
                       </Button>
                     </Tooltip>
@@ -509,6 +515,22 @@ export function PreviewClient() {
           )}
         </main>
       </DashboardShell>
+      <ConfirmDialog
+        open={stopDialogOpen}
+        onOpenChange={setStopDialogOpen}
+        title={jobState === "queued" ? "Cancel queued job?" : "Stop running job?"}
+        description={
+          jobState === "queued"
+            ? "This will cancel the sample job before a worker starts it."
+            : "This asks the sample worker to stop its attempt. The preview is synthetic and no request is sent."
+        }
+        confirmLabel={jobState === "queued" ? "Cancel job" : "Stop job"}
+        cancelLabel="Keep job"
+        onConfirm={() => {
+          setStopDialogOpen(false);
+          setJobState("cancelled");
+        }}
+      />
     </div>
   );
 }
