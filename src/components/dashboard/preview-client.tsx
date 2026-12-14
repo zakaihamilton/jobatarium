@@ -169,16 +169,19 @@ export function PreviewClient() {
     <nav aria-label="Jobatarium preview pages" className="pf-sidebar-group">
       <p className="pf-sidebar-group-label">Execution</p>
       {screens.map((item) => (
-        <button
-          aria-pressed={screen === item.value}
+        <a
+          aria-current={screen === item.value ? "page" : undefined}
           className="pf-sidebar-link"
           data-active={screen === item.value ? "true" : undefined}
+          href={`#${item.value}`}
           key={item.value}
-          onClick={() => setScreen(item.value)}
-          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            setScreen(item.value);
+          }}
         >
           {item.label}
-        </button>
+        </a>
       ))}
     </nav>
   );
