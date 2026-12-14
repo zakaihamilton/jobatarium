@@ -394,46 +394,48 @@ export function PreviewClient() {
                       </div>
                     ))}
                   </div>
-                  <div className="queue-preview-heading">
-                    <div>
-                      <span className="queue-dashboard-eyebrow">Live queue</span>
-                      <h2>Job progress</h2>
+                  <section className="queue-preview-section" aria-label="Live queue job progress">
+                    <div className="queue-preview-heading">
+                      <div>
+                        <span className="queue-dashboard-eyebrow">Live queue</span>
+                        <h2>Job progress</h2>
+                      </div>
+                      <Tooltip
+                        content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
+                        label="Job progress"
+                        placement="top"
+                        targetClassName="queue-section-info"
+                      />
                     </div>
-                    <Tooltip
-                      content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
-                      label="Job progress"
-                      placement="top"
-                      targetClassName="queue-section-info"
-                    />
-                  </div>
-                  <div className="queue-preview-grid">
-                    {sampleJobs
-                      .filter((job) => job.state === "running" || job.state === "queued")
-                      .map((job, index) => (
-                        <article className={`queue-preview-card is-${job.state}`} key={job.id}>
-                          <div className="queue-preview-card-top">
-                            <span className={`status-inline is-${job.state}`}>{job.state}</span>
-                            <span className="mono">{job.id}</span>
-                          </div>
-                          <h2>{job.handler}</h2>
-                          <div className="queue-preview-details">
-                            <span>
+                    <div className="queue-preview-grid">
+                      {sampleJobs
+                        .filter((job) => job.state === "running" || job.state === "queued")
+                        .map((job, index) => (
+                          <article className={`queue-preview-card is-${job.state}`} key={job.id}>
+                            <div className="queue-preview-card-top">
+                              <span className={`status-inline is-${job.state}`}>{job.state}</span>
+                              <span className="mono">{job.id}</span>
+                            </div>
+                            <h2>{job.handler}</h2>
+                            <div className="queue-preview-details">
+                              <span>
+                                {job.state === "running"
+                                  ? `${index + 2}m 18s executing`
+                                  : "Waiting for a worker"}
+                              </span>
+                              <span>{job.worker}</span>
+                            </div>
+                            <p>
                               {job.state === "running"
-                                ? `${index + 2}m 18s executing`
-                                : "Waiting for a worker"}
-                            </span>
-                            <span>{job.worker}</span>
-                          </div>
-                          <p>
-                            {job.state === "running"
-                              ? index === 0
-                                ? "Starting handler; checking local model availability."
-                                : "Processing input and reporting worker progress."
-                              : "Queued and ready for a compatible worker."}
-                          </p>
-                        </article>
-                      ))}
-                  </div>
+                                ? index === 0
+                                  ? "Starting handler; checking local model availability."
+                                  : "Processing input and reporting worker progress."
+                                : "Queued and ready for a compatible worker."}
+                            </p>
+                          </article>
+                        ))}
+                    </div>
+                  </section>
                 </>
               ) : (
                 <>

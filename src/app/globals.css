@@ -1214,7 +1214,7 @@ h3,
 }
 
 .queue-dashboard {
-  gap: 24px;
+  gap: 28px;
 }
 .queue-dashboard-header,
 .queue-section-heading {
@@ -1301,11 +1301,15 @@ h3,
 }
 .queue-progress-section {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-surface-raised);
 }
 .queue-section-heading {
   align-items: center;
-  padding: 4px 8px;
+  padding: 4px 2px;
 }
 .queue-section-heading h2 {
   font-size: 20px;
@@ -1470,15 +1474,23 @@ h3,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.queue-preview-section {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
   padding: 14px;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-surface-raised);
 }
 .queue-preview-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 16px 0 2px;
-  padding: 0 14px;
+  margin: 0;
+  padding: 0;
 }
 .queue-preview-heading h2 {
   margin: 4px 0 0;
@@ -1576,6 +1588,13 @@ h3,
   }
   .queue-job-grid {
     grid-template-columns: 1fr;
+  }
+  .queue-progress-section {
+    padding: 14px;
+  }
+  .queue-section-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
   .queue-preview-grid {
     grid-template-columns: 1fr;
