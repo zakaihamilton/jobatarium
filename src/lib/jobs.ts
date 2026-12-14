@@ -130,6 +130,68 @@ async function inTransaction<T>(pool: Pool, run: (client: PoolClient) => Promise
   }
 }
 
+async function lockOrganizationQueue(client: PoolClient, organizationId: string) {
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 240701))", [
+    organizationId,
+  ]);
+}
+
+/** The caller must hold the organization queue advisory lock for this transaction. */
+export async function ensureQueueRunForEnqueue(client: PoolClient, organizationId: string) {
+  const active = await client.query<{ id: string | null }>(
+    `SELECT queue_run_id AS id FROM jobs
+     WHERE organization_id = $1 AND state IN ('queued', 'running')
+     ORDER BY (queue_run_id IS NULL), created_at LIMIT 1`,
+    [organizationId],
+  );
+  const activeRunId = active.rows[0]?.id;
+  if (activeRunId) return activeRunId;
+
+  if (active.rows.length) {
+    const run = await client.query<{ id: string }>(
+      `INSERT INTO queue_runs (organization_id) VALUES ($1) RETURNING id`,
+      [organizationId],
+    );
+    const runId = run.rows[0].id;
+    await client.query(
+      `UPDATE jobs SET queue_run_id = $2
+       WHERE organization_id = $1 AND state IN ('queued', 'running') AND queue_run_id IS NULL`,
+      [organizationId, runId],
+    );
+    return runId;
+  }
+
+  const run = await client.query<{ id: string }>(
+    `INSERT INTO queue_runs (organization_id) VALUES ($1) RETURNING id`,
+    [organizationId],
+  );
+  return run.rows[0].id;
+}
+
+async function recordQueueRunCompletion(client: PoolClient, jobId: string, queueRunId: string) {
+  await client.query(
+    `WITH runtime AS (
+       SELECT COALESCE(SUM(EXTRACT(EPOCH FROM (attempt.finished_at - attempt.started_at)) * 1000), 0)::bigint AS execution_ms
+       FROM job_attempts AS attempt
+       WHERE attempt.job_id = $1 AND attempt.queue_run_id = $2 AND attempt.finished_at IS NOT NULL
+     ), previous AS (
+       SELECT execution_ms FROM queue_run_job_stats WHERE job_id = $1 AND queue_run_id = $2
+     ), upserted AS (
+       INSERT INTO queue_run_job_stats (queue_run_id, job_id, execution_ms)
+       SELECT $2, $1, runtime.execution_ms FROM runtime
+       ON CONFLICT (queue_run_id, job_id)
+       DO UPDATE SET execution_ms = EXCLUDED.execution_ms
+       RETURNING execution_ms
+     )
+     UPDATE queue_runs
+     SET completed_job_count = completed_job_count + CASE WHEN EXISTS (SELECT 1 FROM previous) THEN 0 ELSE 1 END,
+         total_execution_ms = total_execution_ms +
+           (SELECT execution_ms FROM upserted) - COALESCE((SELECT execution_ms FROM previous), 0)
+     WHERE id = $2`,
+    [jobId, queueRunId],
+  );
+}
+
 export async function listJobs(
   pool: Pool,
   organizationId: string,
@@ -226,10 +288,12 @@ export async function createJob(
       );
       if (!worker.rowCount) throw new Error("Target worker was not found or is disabled.");
     }
+    await lockOrganizationQueue(client, actor.organizationId);
+    const queueRunId = await ensureQueueRunForEnqueue(client, actor.organizationId);
     const inserted = await client.query<JobRow>(
       `INSERT INTO jobs (organization_id, handler, payload, target_worker_id,
-       created_by_subject_id, created_by_principal_id, idempotency_key)
-       VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7)
+       created_by_subject_id, created_by_principal_id, idempotency_key, queue_run_id)
+       VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8)
        RETURNING ${jobColumns}`,
       [
         actor.organizationId,
@@ -239,6 +303,7 @@ export async function createJob(
         actor.subjectId ?? null,
         actor.servicePrincipalId ?? null,
         input.idempotencyKey ?? null,
+        queueRunId,
       ],
     );
     const job = inserted.rows[0];
@@ -267,40 +332,57 @@ export async function createJob(
 }
 
 export async function retryJob(pool: Pool, organizationId: string, jobId: string) {
-  const result = await pool.query<JobRow>(
-    `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
-       result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
-       claimed_by_worker_id = NULL, cancel_requested_at = NULL, finished_at = NULL, terminal_at = NULL,
-       max_attempts = max_attempts + $3, updated_at = now()
-     WHERE organization_id = $1 AND id = $2 AND state = 'failed'
-     RETURNING ${jobColumns}`,
-    [organizationId, jobId, DEFAULT_MAX_ATTEMPTS],
-  );
-  if (!result.rows[0]) return null;
-  await pool.query(
-    `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'retried', 'Job queued for retry')`,
-    [jobId],
-  );
-  return result.rows[0];
+  return inTransaction(pool, async (client) => {
+    await lockOrganizationQueue(client, organizationId);
+    const current = await client.query<{ id: string }>(
+      `SELECT id FROM jobs WHERE organization_id = $1 AND id = $2 AND state = 'failed' FOR UPDATE`,
+      [organizationId, jobId],
+    );
+    if (!current.rows[0]) return null;
+    const queueRunId = await ensureQueueRunForEnqueue(client, organizationId);
+    const result = await client.query<JobRow>(
+      `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
+         result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
+         claimed_by_worker_id = NULL, cancel_requested_at = NULL, finished_at = NULL, terminal_at = NULL,
+         queue_run_id = $3, max_attempts = max_attempts + $4, updated_at = now()
+       WHERE organization_id = $1 AND id = $2
+       RETURNING ${jobColumns}`,
+      [organizationId, jobId, queueRunId, DEFAULT_MAX_ATTEMPTS],
+    );
+    await client.query(
+      `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'retried', 'Job queued for retry')`,
+      [jobId],
+    );
+    return result.rows[0] ?? null;
+  });
 }
 
 export async function restartJob(pool: Pool, organizationId: string, jobId: string) {
-  const result = await pool.query<JobRow>(
-    `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
-       result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
-       claimed_by_worker_id = NULL, cancel_requested_at = NULL, started_at = NULL,
-       finished_at = NULL, terminal_at = NULL,
-       max_attempts = max_attempts + $3, updated_at = now()
-     WHERE organization_id = $1 AND id = $2 AND state IN ('succeeded', 'cancelled')
-     RETURNING ${jobColumns}`,
-    [organizationId, jobId, DEFAULT_MAX_ATTEMPTS],
-  );
-  if (!result.rows[0]) return null;
-  await pool.query(
-    `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'restarted', 'Job restarted as a new run')`,
-    [jobId],
-  );
-  return result.rows[0];
+  return inTransaction(pool, async (client) => {
+    await lockOrganizationQueue(client, organizationId);
+    const current = await client.query<{ id: string }>(
+      `SELECT id FROM jobs WHERE organization_id = $1 AND id = $2
+       AND state IN ('succeeded', 'cancelled') FOR UPDATE`,
+      [organizationId, jobId],
+    );
+    if (!current.rows[0]) return null;
+    const queueRunId = await ensureQueueRunForEnqueue(client, organizationId);
+    const result = await client.query<JobRow>(
+      `UPDATE jobs SET state = 'queued', available_at = now(), error_message = NULL,
+         result = NULL, progress = NULL, lease_expires_at = NULL, lease_token_hash = NULL,
+         claimed_by_worker_id = NULL, cancel_requested_at = NULL, started_at = NULL,
+         finished_at = NULL, terminal_at = NULL, queue_run_id = $3,
+         max_attempts = max_attempts + $4, updated_at = now()
+       WHERE organization_id = $1 AND id = $2
+       RETURNING ${jobColumns}`,
+      [organizationId, jobId, queueRunId, DEFAULT_MAX_ATTEMPTS],
+    );
+    await client.query(
+      `INSERT INTO job_events (job_id, event_type, message) VALUES ($1, 'restarted', 'Job restarted as a new run')`,
+      [jobId],
+    );
+    return result.rows[0] ?? null;
+  });
 }
 
 export async function requestJobStop(pool: Pool, organizationId: string, jobId: string) {
@@ -368,6 +450,7 @@ export async function claimJob(
       attemptCount: number;
       maxAttempts: number;
       cancelRequestedAt: string | null;
+      queueRunId: string | null;
     }>(
       `UPDATE jobs SET state = CASE
            WHEN cancel_requested_at IS NOT NULL THEN 'cancelled'
@@ -381,11 +464,12 @@ export async function claimJob(
          finished_at = CASE WHEN cancel_requested_at IS NOT NULL OR attempt_count >= max_attempts THEN now() ELSE NULL END
        WHERE organization_id = $1 AND state = 'running' AND lease_expires_at < now()
        RETURNING id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts",
-         cancel_requested_at AS "cancelRequestedAt"`,
+         cancel_requested_at AS "cancelRequestedAt", queue_run_id AS "queueRunId"`,
       [actor.organizationId],
     );
     for (const row of expired.rows) {
       const cancelled = Boolean(row.cancelRequestedAt);
+      const terminal = cancelled || row.attemptCount >= row.maxAttempts;
       await client.query(
         `UPDATE job_attempts SET state = $2, error_message = $3, finished_at = now()
          WHERE job_id = $1 AND state = 'running'`,
@@ -395,6 +479,9 @@ export async function claimJob(
           cancelled ? null : "Worker lease expired.",
         ],
       );
+      if (terminal && row.queueRunId) {
+        await recordQueueRunCompletion(client, row.id, row.queueRunId);
+      }
       await client.query(
         `INSERT INTO job_events (job_id, event_type, message, details)
          VALUES ($1, $2, $3, jsonb_build_object('retrying', $4::boolean))`,
@@ -406,8 +493,9 @@ export async function claimJob(
         ],
       );
     }
-    const selected = await client.query<{ id: string }>(
-      `SELECT j.id FROM jobs j JOIN workers w ON w.id = $2 AND w.organization_id = j.organization_id
+    const selected = await client.query<{ id: string; queueRunId: string | null }>(
+      `SELECT j.id, j.queue_run_id AS "queueRunId"
+       FROM jobs j JOIN workers w ON w.id = $2 AND w.organization_id = j.organization_id
        WHERE j.organization_id = $1 AND w.status = 'active' AND j.state = 'queued'
          AND j.available_at <= now() AND j.attempt_count < j.max_attempts
          AND (j.target_worker_id IS NULL OR j.target_worker_id = w.id)
@@ -431,8 +519,9 @@ export async function claimJob(
     );
     const job = claimed.rows[0];
     await client.query(
-      `INSERT INTO job_attempts (job_id, worker_id, attempt_number) VALUES ($1, $2, $3)`,
-      [job.id, workerId, job.attemptCount],
+      `INSERT INTO job_attempts (job_id, worker_id, attempt_number, queue_run_id)
+       VALUES ($1, $2, $3, $4)`,
+      [job.id, workerId, job.attemptCount, selected.rows[0].queueRunId],
     );
     await client.query(
       `INSERT INTO job_events (job_id, event_type, message, details) VALUES ($1, 'claimed', 'Job claimed by worker', jsonb_build_object('workerId', $2::uuid, 'attempt', $3::integer))`,
@@ -459,9 +548,16 @@ async function lockLeasedJob(
   leaseToken: string,
 ) {
   const hash = createHash("sha256").update(leaseToken).digest("hex");
-  const result = await client.query(
+  const result = await client.query<{
+    id: string;
+    attemptCount: number;
+    maxAttempts: number;
+    cancelRequestedAt: string | null;
+    queueRunId: string | null;
+  }>(
     `SELECT id, attempt_count AS "attemptCount", max_attempts AS "maxAttempts",
-       cancel_requested_at AS "cancelRequestedAt" FROM jobs WHERE id = $1 AND organization_id = $2
+       cancel_requested_at AS "cancelRequestedAt", queue_run_id AS "queueRunId"
+       FROM jobs WHERE id = $1 AND organization_id = $2
        AND state = 'running' AND claimed_by_worker_id = $3 AND lease_expires_at > now() AND lease_token_hash = $4
        FOR UPDATE`,
     [jobId, organizationId, workerId, hash],
@@ -579,6 +675,9 @@ export async function finishJob(
         safeProgress ? JSON.stringify(safeProgress) : null,
       ],
     );
+    if (!queued && job.queueRunId) {
+      await recordQueueRunCompletion(client, input.jobId, job.queueRunId);
+    }
     const outputIds = [...new Set(input.outputArtifactIds ?? [])];
     if (outputIds.length && state === "succeeded") {
       const attached = await client.query(

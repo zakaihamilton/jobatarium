@@ -105,10 +105,10 @@ const fixtures = {
     title: "Overview",
     description: "A live view of the work moving through your local queue.",
     metrics: [
-      ["Jobs submitted", "248"],
-      ["Queued", "12"],
-      ["Running", "3"],
-      ["Active workers", "4"],
+      ["Running now", "2"],
+      ["Waiting", "1"],
+      ["Average execution", "4m 32s"],
+      ["Workers online", "4"],
     ],
   },
   jobs: {
@@ -368,60 +368,105 @@ export function PreviewClient() {
                   </button>
                 </div>
               </header>
-              <div
-                className="telemetry-bar"
-                role="tablist"
-                aria-label="Filter sample jobs by state"
-              >
-                {filterTabs.map((tab) => (
-                  <button
-                    aria-selected={statusFilter === tab.key}
-                    className="telemetry-item"
-                    data-active={statusFilter === tab.key ? "true" : undefined}
-                    key={tab.key}
-                    onClick={() => setStatusFilter(tab.key)}
-                    role="tab"
-                    type="button"
-                  >
-                    {tab.dotClass ? (
-                      <span aria-hidden="true" className={`telemetry-dot ${tab.dotClass}`} />
-                    ) : null}
-                    <span>{tab.label}</span>
-                    <span className="telemetry-count">{tab.count}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Job</th>
-                      <th>Handler</th>
-                      <th className="col-status">Status</th>
-                      <th>Worker</th>
-                      <th className="col-num">Created</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleJobs.map((job) => (
-                      <tr key={job.id}>
-                        <td>
-                          <span className="mono">{job.id}</span>
-                        </td>
-                        <td>{job.handler}</td>
-                        <td className="col-status">
-                          <span className={`status-inline is-${job.state}`}>{job.state}</span>
-                        </td>
-                        <td>{job.worker}</td>
-                        <td className="muted col-num">{job.created}</td>
-                      </tr>
+              {screen === "overview" ? (
+                <>
+                  <div className="preview-metrics">
+                    {metrics.map(([label, value]) => (
+                      <div key={label} className="preview-metric">
+                        <small>{label}</small>
+                        <strong>{value}</strong>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </div>
+                  <div className="queue-preview-grid">
+                    {sampleJobs
+                      .filter((job) => job.state === "running" || job.state === "queued")
+                      .map((job, index) => (
+                        <article className={`queue-preview-card is-${job.state}`} key={job.id}>
+                          <div className="queue-preview-card-top">
+                            <span className={`status-inline is-${job.state}`}>{job.state}</span>
+                            <span className="mono">{job.id}</span>
+                          </div>
+                          <h2>{job.handler}</h2>
+                          <div className="queue-preview-details">
+                            <span>
+                              {job.state === "running"
+                                ? `${index + 2}m 18s executing`
+                                : "Waiting for a worker"}
+                            </span>
+                            <span>{job.worker}</span>
+                          </div>
+                          <p>
+                            {job.state === "running"
+                              ? index === 0
+                                ? "Starting handler; checking local model availability."
+                                : "Processing input and reporting worker progress."
+                              : "Queued and ready for a compatible worker."}
+                          </p>
+                        </article>
+                      ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div
+                    className="telemetry-bar"
+                    role="tablist"
+                    aria-label="Filter sample jobs by state"
+                  >
+                    {filterTabs.map((tab) => (
+                      <button
+                        aria-selected={statusFilter === tab.key}
+                        className="telemetry-item"
+                        data-active={statusFilter === tab.key ? "true" : undefined}
+                        key={tab.key}
+                        onClick={() => setStatusFilter(tab.key)}
+                        role="tab"
+                        type="button"
+                      >
+                        {tab.dotClass ? (
+                          <span aria-hidden="true" className={`telemetry-dot ${tab.dotClass}`} />
+                        ) : null}
+                        <span>{tab.label}</span>
+                        <span className="telemetry-count">{tab.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Job</th>
+                          <th>Handler</th>
+                          <th className="col-status">Status</th>
+                          <th>Worker</th>
+                          <th className="col-num">Created</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleJobs.map((job) => (
+                          <tr key={job.id}>
+                            <td>
+                              <span className="mono">{job.id}</span>
+                            </td>
+                            <td>{job.handler}</td>
+                            <td className="col-status">
+                              <span className={`status-inline is-${job.state}`}>{job.state}</span>
+                            </td>
+                            <td>{job.worker}</td>
+                            <td className="muted col-num">{job.created}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
               <footer className="workbench-footer">
                 <span>
-                  Showing {visibleJobs.length} of {sampleJobs.length} synthetic runs
+                  {screen === "overview"
+                    ? "Live progress · 3 active jobs"
+                    : `Showing ${visibleJobs.length} of ${sampleJobs.length} synthetic runs`}
                 </span>
                 <span className="mono">Orchard Studio · lease 60s</span>
               </footer>
