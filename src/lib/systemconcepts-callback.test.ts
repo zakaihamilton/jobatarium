@@ -25,7 +25,12 @@ function pendingJob(overrides: Record<string, unknown> = {}) {
         sessionId: "2026-12-13 Session 1",
       },
     },
-    result: { summaryText: "A useful summary.", tags: ["english", "interview"] },
+    result: {
+      structuredContent: {
+        summaryText: "A useful summary.",
+        tags: ["english", "interview"],
+      },
+    },
     errorMessage: null,
     ...overrides,
   };
