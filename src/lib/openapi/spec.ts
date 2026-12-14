@@ -10,6 +10,42 @@ export interface OpenApiDocument {
   paths: Record<string, Record<string, unknown>>;
 }
 
+const STANDARD_JSON_RESPONSES = {
+  "200": {
+    description: "Success",
+    content: {
+      "application/json": {
+        schema: { $ref: "#/components/schemas/GenericJsonObject" },
+      },
+    },
+  },
+  "400": {
+    description: "Error response",
+    content: {
+      "application/json": {
+        schema: { $ref: "#/components/schemas/ErrorResponse" },
+      },
+    },
+  },
+};
+
+const OPTIONAL_JSON_REQUEST_BODY = {
+  required: false,
+  content: {
+    "application/json": {
+      schema: { $ref: "#/components/schemas/GenericJsonObject" },
+    },
+  },
+};
+
+const BEARER_SECURITY = [{ BearerAuth: [] }];
+const pathParameter = (name: string) => ({
+  name,
+  in: "path",
+  required: true,
+  schema: { type: "string" },
+});
+
 const SPEC: OpenApiDocument = {
   openapi: "3.1.0",
   info: {
@@ -116,43 +152,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/artifacts/{artifactId}/complete": {
@@ -164,55 +166,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "artifactId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("artifactId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/artifacts/{artifactId}/download": {
@@ -224,42 +185,10 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "artifactId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("artifactId"),
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
     },
     "/api/artifacts/{artifactId}/parts": {
@@ -271,55 +200,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "artifactId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("artifactId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/auth/logout": {
@@ -335,43 +223,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/auth/perminister/start": {
@@ -384,33 +238,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
     },
     "/api/auth/session": {
@@ -423,33 +252,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
     },
     "/api/cron/retention": {
@@ -462,33 +266,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
       post: {
         operationId: "postCronRetention",
@@ -502,43 +281,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/health/live": {
@@ -551,28 +296,7 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
+        responses: STANDARD_JSON_RESPONSES,
       },
     },
     "/api/health/ready": {
@@ -585,28 +309,7 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
+        responses: STANDARD_JSON_RESPONSES,
       },
     },
     "/api/jobs": {
@@ -619,33 +322,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
       post: {
         operationId: "postJobs",
@@ -659,43 +337,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/jobs/{jobId}": {
@@ -707,42 +351,10 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "jobId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("jobId"),
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
     },
     "/api/jobs/{jobId}/retry": {
@@ -754,55 +366,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "jobId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("jobId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/openapi.json": {
@@ -815,28 +386,7 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
+        responses: STANDARD_JSON_RESPONSES,
       },
     },
     "/api/organizations/select": {
@@ -852,43 +402,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/producer-keys": {
@@ -904,43 +420,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/settings": {
@@ -953,33 +435,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
       patch: {
         operationId: "patchSettings",
@@ -993,43 +450,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/worker/heartbeat": {
@@ -1045,43 +468,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/worker/jobs/claim": {
@@ -1097,43 +486,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/worker/jobs/{jobId}/complete": {
@@ -1145,55 +500,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "jobId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("jobId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/worker/jobs/{jobId}/fail": {
@@ -1205,55 +519,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "jobId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("jobId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/worker/jobs/{jobId}/heartbeat": {
@@ -1265,55 +538,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "jobId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("jobId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/workers": {
@@ -1326,33 +558,8 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
       post: {
         operationId: "postWorkers",
@@ -1366,43 +573,9 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
     "/api/workers/{workerId}": {
@@ -1414,42 +587,10 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "workerId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("workerId"),
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        security: BEARER_SECURITY,
       },
       patch: {
         operationId: "patchWorkersWorkerId",
@@ -1459,55 +600,14 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            name: "workerId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-          },
+          pathParameter("workerId"),
           {
             $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
-        responses: {
-          "200": {
-            description: "Success",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/GenericJsonObject",
-                },
-              },
-            },
-          },
-          "400": {
-            description: "Error response",
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/ErrorResponse",
-                },
-              },
-            },
-          },
-        },
-        requestBody: {
-          required: false,
-          content: {
-            "application/json": {
-              schema: {
-                $ref: "#/components/schemas/GenericJsonObject",
-              },
-            },
-          },
-        },
-        security: [
-          {
-            BearerAuth: [],
-          },
-        ],
+        responses: STANDARD_JSON_RESPONSES,
+        requestBody: OPTIONAL_JSON_REQUEST_BODY,
+        security: BEARER_SECURITY,
       },
     },
   },
