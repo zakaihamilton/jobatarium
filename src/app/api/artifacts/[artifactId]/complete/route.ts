@@ -1,10 +1,8 @@
-import { getPool } from "@/db";
-import { ACTIONS } from "@/lib/actions";
 import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
-import { canManageArtifact, completeArtifact, getArtifact } from "@/lib/artifacts";
+import { completeArtifact } from "@/lib/artifacts";
 import { hasValidLease, workerForActor } from "@/lib/jobs";
-import { authorizeRequest } from "@/lib/perminister";
-import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { isResponse } from "@/lib/route-auth";
+import { getAuthorizedArtifact } from "@/lib/artifact-route";
 
 export const runtime = "nodejs";
 
@@ -15,20 +13,15 @@ export async function POST(request: Request, context: { params: Promise<{ artifa
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
   }
-  const organizationId = await resolveOrganizationId(request, body);
-  if (!organizationId) return apiError("Provide a valid organizationId.");
   const { artifactId } = await context.params;
-  const pool = await getPool();
-  const artifact = await getArtifact(pool, organizationId, artifactId);
-  if (!artifact) return apiError("Artifact not found.", 404);
-  const actor = await authorizeRequest(
+  const artifactContext = await getAuthorizedArtifact(
     request,
-    organizationId,
-    artifact.direction === "input" ? ACTIONS.jobsSubmit : ACTIONS.jobsReport,
-    { workerOnly: artifact.direction === "output" },
+    artifactId,
+    body,
+    "You cannot complete this upload.",
   );
-  if (isResponse(actor)) return actor;
-  if (!canManageArtifact(actor, artifact)) return apiError("You cannot complete this upload.", 403);
+  if (isResponse(artifactContext)) return artifactContext;
+  const { organizationId, pool, artifact, actor } = artifactContext;
   if (artifact.direction === "output") {
     if (
       !isJsonObject(body) ||

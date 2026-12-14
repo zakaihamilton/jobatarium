@@ -4,17 +4,14 @@ import { useRouter } from "next/navigation";
 import { Button, ConfirmDialog, Tooltip } from "panel-frame-ui";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { responseError } from "@/lib/client-api";
 
 type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 type Action = "retry" | "stop" | "restart";
 
 function errorMessage(data: unknown) {
-  return typeof data === "object" &&
-    data !== null &&
-    typeof (data as Record<string, unknown>).error === "string"
-    ? String((data as Record<string, unknown>).error)
-    : "Could not update this job.";
+  return responseError(data, "Could not update this job.");
 }
 
 export function JobActions({

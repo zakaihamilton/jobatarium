@@ -2,6 +2,7 @@
 
 import { Button } from "panel-frame-ui";
 import { type FormEvent, useState } from "react";
+import { responseError } from "@/lib/client-api";
 
 type Worker = {
   id: string;
@@ -93,14 +94,7 @@ export function WorkerManager({
         body: JSON.stringify({ organizationId, name, capabilities: configured.capabilities }),
       });
       const data: unknown = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(
-          typeof data === "object" &&
-            data !== null &&
-            typeof (data as Record<string, unknown>).error === "string"
-            ? String((data as Record<string, unknown>).error)
-            : "Could not register worker.",
-        );
+      if (!response.ok) throw new Error(responseError(data, "Could not register worker."));
       const result = data as { worker: Worker; token: string };
       const saved = workerConfig(organizationId, result.token, configured.handlers);
       setWorkers((items) => [result.worker, ...items]);
@@ -135,14 +129,7 @@ export function WorkerManager({
               { method: "DELETE" },
             );
       const data: unknown = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(
-          typeof data === "object" &&
-            data !== null &&
-            typeof (data as Record<string, unknown>).error === "string"
-            ? String((data as Record<string, unknown>).error)
-            : "Worker action failed.",
-        );
+      if (!response.ok) throw new Error(responseError(data, "Worker action failed."));
       if (action === "rotate") {
         const result = data as { token: string };
         const saved = workerConfig(organizationId, result.token, configured?.handlers ?? []);

@@ -1,36 +1,18 @@
-import { getPool } from "@/db";
-import { ACTIONS } from "@/lib/actions";
-import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
-import { finishJob, workerForActor } from "@/lib/jobs";
-import { authorizeRequest } from "@/lib/perminister";
-import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { apiError, isJsonObject, NO_STORE_HEADERS } from "@/lib/api-response";
+import { finishJob } from "@/lib/jobs";
+import { isResponse } from "@/lib/route-auth";
 import { dispatchSystemConceptsCallbacks } from "@/lib/systemconcepts-callback";
+import { readWorkerJobRequest } from "@/lib/worker-request";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request, context: { params: Promise<{ jobId: string }> }) {
-  let body: unknown;
-  try {
-    body = await readJson(request, 1024 * 1024);
-  } catch (error) {
-    return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
-  }
-  if (
-    !isJsonObject(body) ||
-    typeof body.leaseToken !== "string" ||
-    !isJsonObject(body.result ?? {})
-  )
-    return apiError("Provide a leaseToken and result object.");
-  const organizationId = await resolveOrganizationId(request, body);
-  if (!organizationId) return apiError("Provide a valid organizationId.");
-  const actor = await authorizeRequest(request, organizationId, ACTIONS.jobsReport, {
-    workerOnly: true,
+  const input = await readWorkerJobRequest(request, context, {
+    bodyLimit: 1024 * 1024,
+    requireResult: true,
   });
-  if (isResponse(actor)) return actor;
-  const pool = await getPool();
-  const worker = await workerForActor(pool, actor);
-  if (!worker) return apiError("This worker is not registered or is disabled.", 403);
-  const { jobId } = await context.params;
+  if (isResponse(input)) return input;
+  const { body, jobId, organizationId, pool, worker } = input;
   const outputArtifactIds = body.outputArtifactIds ?? [];
   if (!Array.isArray(outputArtifactIds) || !outputArtifactIds.every((id) => typeof id === "string"))
     return apiError("outputArtifactIds must be a list of artifact IDs.");

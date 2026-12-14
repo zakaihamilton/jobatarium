@@ -1,35 +1,17 @@
-import { getPool } from "@/db";
-import { ACTIONS } from "@/lib/actions";
-import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
-import { reportProgress, workerForActor } from "@/lib/jobs";
-import { authorizeRequest } from "@/lib/perminister";
-import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { apiError, NO_STORE_HEADERS } from "@/lib/api-response";
+import { reportProgress } from "@/lib/jobs";
+import { isResponse } from "@/lib/route-auth";
+import { readWorkerJobRequest } from "@/lib/worker-request";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request, context: { params: Promise<{ jobId: string }> }) {
-  let body: unknown;
-  try {
-    body = await readJson(request, 32 * 1024);
-  } catch (error) {
-    return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
-  }
-  if (
-    !isJsonObject(body) ||
-    typeof body.leaseToken !== "string" ||
-    !isJsonObject(body.progress ?? {})
-  )
-    return apiError("Provide a leaseToken and progress object.");
-  const organizationId = await resolveOrganizationId(request, body);
-  if (!organizationId) return apiError("Provide a valid organizationId.");
-  const actor = await authorizeRequest(request, organizationId, ACTIONS.jobsReport, {
-    workerOnly: true,
+  const input = await readWorkerJobRequest(request, context, {
+    bodyLimit: 32 * 1024,
+    requireProgress: true,
   });
-  if (isResponse(actor)) return actor;
-  const pool = await getPool();
-  const worker = await workerForActor(pool, actor);
-  const { jobId } = await context.params;
-  if (!worker) return apiError("This worker is not registered or is disabled.", 403);
+  if (isResponse(input)) return input;
+  const { body, jobId, organizationId, pool, worker } = input;
   const leaseSeconds = Number(body.leaseSeconds ?? 60);
   const report = await reportProgress(
     pool,

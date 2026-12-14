@@ -1,28 +1,22 @@
-import { getPool } from "@/db";
-import { ACTIONS } from "@/lib/actions";
 import { apiError, NO_STORE_HEADERS } from "@/lib/api-response";
-import { canManageArtifact, getArtifact, signedArtifactPartUrls } from "@/lib/artifacts";
+import { signedArtifactPartUrls } from "@/lib/artifacts";
 import { workerForActor } from "@/lib/jobs";
-import { authorizeRequest } from "@/lib/perminister";
-import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { isResponse } from "@/lib/route-auth";
+import { getAuthorizedArtifact } from "@/lib/artifact-route";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request, context: { params: Promise<{ artifactId: string }> }) {
-  const organizationId = await resolveOrganizationId(request);
-  if (!organizationId) return apiError("Provide a valid organizationId.");
   const { artifactId } = await context.params;
-  const pool = await getPool();
-  const artifact = await getArtifact(pool, organizationId, artifactId);
-  if (!artifact) return apiError("Artifact not found.", 404);
-  const actor = await authorizeRequest(
+  const artifactContext = await getAuthorizedArtifact(
     request,
-    organizationId,
-    artifact.direction === "input" ? ACTIONS.jobsSubmit : ACTIONS.jobsReport,
-    { workerOnly: artifact.direction === "output" },
+    artifactId,
+    undefined,
+    "You cannot upload this artifact.",
   );
-  if (isResponse(actor)) return actor;
-  if (!canManageArtifact(actor, artifact)) return apiError("You cannot upload this artifact.", 403);
+  if (isResponse(artifactContext)) return artifactContext;
+  const { artifact, actor } = artifactContext;
+  const { pool } = artifactContext;
   if (artifact.direction === "output") {
     const worker = await workerForActor(pool, actor);
     if (!worker || worker.id !== artifact.uploadedByWorkerId)

@@ -195,7 +195,7 @@ function outputRootsForJob(config: WorkerConfig, handlerName: string) {
   const handler = config.handlers.find(
     (item) => item.kind === "mcp" && item.tools.some((tool) => tool.handler === handlerName),
   );
-  if (!handler || handler.kind !== "mcp") return [];
+  if (handler?.kind !== "mcp") return [];
   const baseDirectory = handler.cwd ? resolve(handler.cwd) : process.cwd();
   return handler.outputRoots.map((root) => resolve(baseDirectory, root));
 }
