@@ -1,7 +1,8 @@
+import { constants } from "node:fs";
 import { createWriteStream } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, open, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { WorkerConfig } from "./config";
@@ -24,6 +25,8 @@ type WorkerLogLevel = "info" | "warn" | "error";
 type WorkerLogEntry = { timestamp: string; level: WorkerLogLevel; message: string };
 const MAX_WORKER_LOG_ENTRIES = 60;
 const MAX_WORKER_LOG_MESSAGE_LENGTH = 280;
+const MAX_OUTPUT_ARTIFACT_BYTES = 1024 * 1024 * 1024;
+const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
 
 function redactWorkerMessage(message: string) {
   return message
@@ -180,6 +183,142 @@ async function downloadArtifacts(
   }
 }
 
+function isWithinDirectory(directory: string, path: string) {
+  const pathFromDirectory = relative(directory, path);
+  return (
+    pathFromDirectory === "" ||
+    (!pathFromDirectory.startsWith(`..${sep}`) && pathFromDirectory !== "..")
+  );
+}
+
+function outputRootsForJob(config: WorkerConfig, handlerName: string) {
+  const handler = config.handlers.find(
+    (item) => item.kind === "mcp" && item.tools.some((tool) => tool.handler === handlerName),
+  );
+  if (handler?.kind !== "mcp") return [];
+  const baseDirectory = handler.cwd ? resolve(handler.cwd) : process.cwd();
+  return handler.outputRoots.map((root) => resolve(baseDirectory, root));
+}
+
+async function uploadOutputFile(
+  config: WorkerConfig,
+  claim: WorkerJob,
+  path: string,
+  roots: string[],
+  metadata: Record<string, unknown>,
+) {
+  const absolutePath = resolve(path);
+  const candidateRoot = roots.find((root) => isWithinDirectory(root, absolutePath));
+  if (!candidateRoot) return null;
+
+  const rootPath = await realpath(candidateRoot);
+  const actualPath = await realpath(absolutePath);
+  if (!isWithinDirectory(rootPath, actualPath)) {
+    throw new Error(`Output file ${basename(path)} resolves outside its configured output root.`);
+  }
+
+  const file = await open(actualPath, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const fileInfo = await file.stat();
+    if (!fileInfo.isFile()) throw new Error(`Output path ${basename(path)} is not a regular file.`);
+    if (fileInfo.size < 1 || fileInfo.size > MAX_OUTPUT_ARTIFACT_BYTES)
+      throw new Error(`Output file ${basename(path)} must be between 1 byte and 1 GiB.`);
+
+    const rawFileName = typeof metadata.fileName === "string" ? metadata.fileName : basename(path);
+    const fileName = basename(rawFileName).slice(0, 255) || basename(path).slice(0, 255);
+    const contentType =
+      typeof metadata.contentType === "string"
+        ? metadata.contentType.slice(0, 255)
+        : "application/octet-stream";
+    const initialized = await requestJson(config, "/api/artifacts", "POST", {
+      direction: "output",
+      jobId: claim.job.id,
+      leaseToken: claim.leaseToken,
+      fileName,
+      contentType,
+      sizeBytes: fileInfo.size,
+    });
+    const artifact = initialized?.artifact as { id?: unknown } | undefined;
+    if (typeof artifact?.id !== "string")
+      throw new Error("Could not initialize output artifact upload.");
+
+    const partsUrl = apiEndpoint(config, `/api/artifacts/${encodeURIComponent(artifact.id)}/parts`);
+    partsUrl.searchParams.set("organizationId", config.organizationId);
+    const partsResponse = await fetch(partsUrl, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const partsData = (await partsResponse.json().catch(() => null)) as {
+      parts?: Array<{ partNumber: number; url: string }>;
+    } | null;
+    if (!partsResponse.ok || !Array.isArray(partsData?.parts))
+      throw new Error("Could not prepare output artifact upload parts.");
+
+    for (const part of partsData.parts) {
+      const start = (part.partNumber - 1) * UPLOAD_PART_BYTES;
+      const length = Math.min(UPLOAD_PART_BYTES, fileInfo.size - start);
+      if (!Number.isSafeInteger(part.partNumber) || part.partNumber < 1 || length < 1)
+        throw new Error("The output upload returned invalid part metadata.");
+      const buffer = Buffer.allocUnsafe(length);
+      const { bytesRead } = await file.read(buffer, 0, length, start);
+      if (bytesRead !== length) throw new Error(`Could not read output file ${fileName}.`);
+      const response = await fetch(part.url, {
+        method: "PUT",
+        body: buffer,
+        signal: AbortSignal.timeout(30 * 60_000),
+      });
+      if (!response.ok) throw new Error(`Upload of ${fileName} failed on part ${part.partNumber}.`);
+    }
+
+    const completed = await requestJson(
+      config,
+      `/api/artifacts/${encodeURIComponent(artifact.id)}/complete`,
+      "POST",
+      { jobId: claim.job.id, leaseToken: claim.leaseToken },
+    );
+    if (!completed?.artifact) throw new Error(`Could not complete output artifact ${fileName}.`);
+    return artifact.id;
+  } finally {
+    await file.close();
+  }
+}
+
+async function uploadOutputArtifacts(
+  config: WorkerConfig,
+  claim: WorkerJob,
+  result: Record<string, unknown>,
+  log: (level: WorkerLogLevel, message: string) => void,
+) {
+  const structuredContent = result.structuredContent;
+  if (
+    typeof structuredContent !== "object" ||
+    structuredContent === null ||
+    Array.isArray(structuredContent)
+  )
+    return [];
+  const artifacts = (structuredContent as Record<string, unknown>).artifacts;
+  if (!Array.isArray(artifacts)) return [];
+
+  const roots = outputRootsForJob(config, claim.job.handler);
+  const uploaded: string[] = [];
+  for (const item of artifacts) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    const metadata = item as Record<string, unknown>;
+    if (typeof metadata.path !== "string" || !metadata.path.trim()) continue;
+    const id = await uploadOutputFile(config, claim, metadata.path, roots, metadata);
+    if (id) {
+      uploaded.push(id);
+      log(
+        "info",
+        `Uploaded output artifact ${typeof metadata.fileName === "string" ? metadata.fileName : basename(metadata.path)}.`,
+      );
+    }
+  }
+  return uploaded;
+}
+
 async function runOne(
   config: WorkerConfig,
   registry: Map<
@@ -246,10 +385,13 @@ async function runOne(
     });
     if (abortController.signal.aborted) throw new Error("Job stop requested.");
     logHandlerSummary(result, log);
+    const outputArtifactIds = await uploadOutputArtifacts(config, claim, result, log);
+    if (abortController.signal.aborted) throw new Error("Job stop requested.");
     log("info", "Handler finished; reporting the result.");
     await requestJson(config, `${apiPath}/complete`, "POST", {
       leaseToken: claim.leaseToken,
       result,
+      outputArtifactIds,
       progress: progress("completed"),
     });
     process.stdout.write(`[worker] completed job ${jobId} (${claim.job.handler})\n`);

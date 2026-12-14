@@ -2,6 +2,7 @@
 
 import { Button } from "panel-frame-ui";
 import { type FormEvent, useState } from "react";
+import { responseError } from "@/lib/client-api";
 
 export function RetentionForm({
   organizationId,
@@ -26,14 +27,7 @@ export function RetentionForm({
         body: JSON.stringify({ organizationId, retentionDays: Number(days) }),
       });
       const data: unknown = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(
-          typeof data === "object" &&
-            data !== null &&
-            typeof (data as Record<string, unknown>).error === "string"
-            ? String((data as Record<string, unknown>).error)
-            : "Could not save retention.",
-        );
+      if (!response.ok) throw new Error(responseError(data, "Could not save retention."));
       setMessage("Retention settings saved.");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Could not save retention.");

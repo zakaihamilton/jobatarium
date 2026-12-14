@@ -2,6 +2,8 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { apiError } from "@/lib/api-response";
+import { authorizeRequest } from "@/lib/perminister";
 import { ORGANIZATION_COOKIE } from "./perminister";
 
 const organizationIdSchema = z.string().uuid();
@@ -22,4 +24,12 @@ export async function resolveOrganizationId(request: Request, body?: unknown) {
 
 export function isResponse(value: unknown): value is Response {
   return value instanceof Response;
+}
+
+export async function authorizeOrganizationRequest(request: Request, action: string) {
+  const organizationId = await resolveOrganizationId(request);
+  if (!organizationId) return apiError("Provide a valid organizationId.");
+  const actor = await authorizeRequest(request, organizationId, action);
+  if (isResponse(actor)) return actor;
+  return { organizationId, actor };
 }

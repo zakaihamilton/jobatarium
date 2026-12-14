@@ -109,7 +109,8 @@ const fixtures = {
       ["Running now", "2"],
       ["Waiting", "1"],
       ["Average execution", "4m 32s"],
-      ["Workers online", "4"],
+      ["Time remaining", "2m 14s"],
+      ["Run status", "Queue run active"],
     ],
   },
   jobs: {
@@ -152,7 +153,10 @@ const overviewMetricHelp: Record<string, string> = {
   Waiting: "Jobs in the queue, including jobs waiting for a retry delay.",
   "Average execution":
     "Average time per completed job in this queue run. Retries count toward execution time; waiting between attempts does not.",
-  "Workers online": "Workers currently registered as active in your organization.",
+  "Time remaining":
+    "Estimated remaining execution work: queued jobs use this run’s average; running jobs subtract current attempt elapsed time from that average. The work is divided evenly across online workers, with a floor at the longest running job estimate. Similar job durations are assumed; retry delays, worker compatibility, and uneven runtimes can change the actual time.",
+  "Run status":
+    "A run starts when a job enters a fully idle queue. The execution average resets when a new run starts.",
 };
 
 export function PreviewClient() {

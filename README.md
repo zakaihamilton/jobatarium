@@ -98,12 +98,15 @@ The default worker configuration runs `demo.echo`. Its `handlers` array is the l
     "serverId": "notes",
     "command": "node",
     "args": ["./notes-mcp-server.mjs"],
+    "outputRoots": ["./outputs"],
     "tools": [{ "handler": "mcp.notes.search", "tool": "search_notes" }]
   }
 ]
 ```
 
 Ollama is restricted to a loopback URL and configured model names. MCP uses stdio and only the configured server command and tool names; job payloads provide tool arguments but cannot provide a command, server, or endpoint. The worker downloads input artifacts to a temporary directory and removes them after each run. Default concurrency is one; lease, heartbeat, concurrency, and poll settings can be changed in the local config.
+
+MCP handlers can upload output files by returning `structuredContent.artifacts` entries with a `path` inside one of the configured `outputRoots`. Relative roots resolve from the MCP handler's `cwd` (or the worker's current directory when `cwd` is omitted). Output files must be regular files from 1 byte through 1 GiB; symlinks that resolve outside the configured root are rejected.
 
 Rotate a worker credential from the dashboard when it needs replacement. Disabling a worker disables its Perminister integration and stops it claiming jobs.
 

@@ -37,6 +37,40 @@ function elapsed(startedAt: string | null, now: number) {
   return startedAt ? formatDuration(now - Date.parse(startedAt)) : null;
 }
 
+function estimateRemainingMs({
+  averageExecutionMs,
+  queuedJobs,
+  runningJobs,
+  jobs,
+  activeWorkers,
+  now,
+}: {
+  averageExecutionMs: number;
+  queuedJobs: number;
+  runningJobs: number;
+  jobs: QueueOverviewJob[];
+  activeWorkers: number;
+  now: number;
+}) {
+  const running = jobs.filter((job) => job.state === "running");
+  const remainingByJob = running.map((job) => {
+    const startedAt = job.currentAttemptStartedAt ? Date.parse(job.currentAttemptStartedAt) : NaN;
+    const attemptElapsedMs = Number.isFinite(startedAt) ? Math.max(0, now - startedAt) : 0;
+    return Math.max(0, averageExecutionMs - attemptElapsedMs);
+  });
+
+  const unlistedRunningJobs = Math.max(0, runningJobs - running.length);
+  const totalRemainingWorkMs =
+    queuedJobs * averageExecutionMs +
+    unlistedRunningJobs * averageExecutionMs +
+    remainingByJob.reduce((total, remaining) => total + remaining, 0);
+  const longestRunningEstimate = Math.max(
+    unlistedRunningJobs > 0 ? averageExecutionMs : 0,
+    ...remainingByJob,
+  );
+  return Math.max(longestRunningEstimate, totalRemainingWorkMs / activeWorkers);
+}
+
 function formatRunStart(startedAt: string) {
   return `${new Date(startedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
@@ -74,6 +108,26 @@ export function QueueProgressDashboard({
   const average = overview.averageExecutionMs;
   const averageLabel =
     average === null ? (overview.queueRunId ? "Collecting" : "—") : formatDuration(average);
+  const activeJobs = overview.queuedJobs + overview.runningJobs;
+  const remainingMs =
+    average !== null && activeWorkers > 0 && activeJobs > 0
+      ? estimateRemainingMs({
+          averageExecutionMs: average,
+          queuedJobs: overview.queuedJobs,
+          runningJobs: overview.runningJobs,
+          jobs: overview.jobs,
+          activeWorkers,
+          now: displayNow,
+        })
+      : null;
+  const remainingLabel =
+    activeJobs === 0
+      ? "—"
+      : activeWorkers === 0
+        ? "Waiting"
+        : remainingMs === null
+          ? "Collecting"
+          : formatDuration(remainingMs);
   const runLabel = hasActiveJobs
     ? "Queue run active"
     : overview.queueRunId
@@ -136,6 +190,25 @@ export function QueueProgressDashboard({
                 ? "A completed job will establish this run’s average"
                 : "Starts after the first queue run completes a job"
               : `Across ${overview.completedJobs} completed ${overview.completedJobs === 1 ? "job" : "jobs"} in this queue run`}
+          </small>
+        </div>
+        <div className="queue-summary-item">
+          <span className="queue-summary-label">
+            <span>Time remaining</span>
+            <SectionInfo
+              label="Time remaining"
+              content="Estimated remaining execution work: queued jobs use this run’s average; running jobs subtract current attempt elapsed time from that average. The work is divided evenly across online workers, with a floor at the longest running job estimate. Similar job durations are assumed; retry delays, worker compatibility, and uneven runtimes can change the actual time."
+            />
+          </span>
+          <strong>{remainingLabel}</strong>
+          <small>
+            {activeJobs === 0
+              ? "No active jobs"
+              : activeWorkers === 0
+                ? "Waiting for a worker to come online"
+                : remainingMs === null
+                  ? "A completed job will establish this run’s average"
+                  : `Adjusted for running time · ${activeWorkers} ${activeWorkers === 1 ? "worker" : "workers"} online`}
           </small>
         </div>
         <div className="queue-summary-item">

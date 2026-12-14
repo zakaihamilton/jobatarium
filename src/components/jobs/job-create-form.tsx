@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "panel-frame-ui";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { MAX_ARTIFACT_BYTES, MULTIPART_PART_BYTES } from "@/lib/artifact-limits";
+import { responseError } from "@/lib/client-api";
 
 type WorkerOption = { id: string; name: string; capabilities: string[]; status: string };
 
@@ -14,14 +15,7 @@ async function jsonRequest(path: string, body: Record<string, unknown>) {
     body: JSON.stringify(body),
   });
   const data: unknown = await response.json().catch(() => null);
-  if (!response.ok)
-    throw new Error(
-      typeof data === "object" &&
-        data !== null &&
-        typeof (data as Record<string, unknown>).error === "string"
-        ? String((data as Record<string, unknown>).error)
-        : "The request failed.",
-    );
+  if (!response.ok) throw new Error(responseError(data, "The request failed."));
   return data as Record<string, unknown>;
 }
 

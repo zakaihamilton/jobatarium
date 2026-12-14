@@ -245,14 +245,17 @@ h3,
   flex-wrap: wrap;
   gap: 8px;
 }
-.stats-grid {
+.stats-grid,
+.workbench {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-md);
   background: var(--pf-surface);
   overflow: hidden;
+}
+.stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .stat-card {
   display: flex;
@@ -268,7 +271,8 @@ h3,
 .stat-card:not(:first-child) {
   border-left: 1px solid var(--pf-border);
 }
-.stat-card p {
+.stat-card p,
+.preview-metric small {
   margin: 0;
   color: var(--pf-muted);
   font-family: var(--pf-font-mono);
@@ -402,14 +406,6 @@ h3,
 .jobs-table th {
   padding-right: 12px;
   padding-left: 12px;
-}
-.jobs-table td > a {
-  display: block;
-  min-width: 0;
-}
-.jobs-table td > code {
-  display: block;
-  overflow: hidden;
 }
 .cell-tooltip {
   display: block;
@@ -788,7 +784,7 @@ h3,
 }
 .preview-metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   margin: 16px;
   border: 1px solid var(--pf-border);
@@ -809,16 +805,6 @@ h3,
 .preview-metric:not(:first-child) {
   border-left: 1px solid var(--pf-border);
 }
-.preview-metric small {
-  color: var(--pf-muted);
-  font-family: var(--pf-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .preview-metric-label {
   display: flex;
   align-items: center;
@@ -831,8 +817,11 @@ h3,
   display: block;
   margin-top: 0;
   font-family: var(--pf-font-display);
-  font-size: 24px;
+  font-size: clamp(18px, 2vw, 24px);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .preview-state-control {
   margin-bottom: 18px;
@@ -1064,14 +1053,6 @@ h3,
   cursor: not-allowed;
   opacity: 0.55;
 }
-.workbench {
-  display: grid;
-  gap: 0;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-md);
-  background: var(--pf-surface);
-  overflow: hidden;
-}
 .workbench-header {
   display: flex;
   flex-wrap: wrap;
@@ -1247,7 +1228,7 @@ h3,
 }
 .queue-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   overflow: hidden;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-md);
@@ -1345,7 +1326,7 @@ h3,
   justify-content: space-between;
   gap: 10px;
 }
-.queue-dashboard .queue-job-topline a {
+.queue-dashboard :where(.queue-job-topline a) {
   color: var(--pf-muted);
   text-decoration: none;
 }
@@ -1461,7 +1442,7 @@ h3,
   color: var(--pf-muted);
   font-size: 12px;
 }
-.queue-dashboard .queue-empty-state > a {
+.queue-dashboard :where(.queue-empty-state > a) {
   margin-left: auto;
   white-space: nowrap;
 }
@@ -1564,6 +1545,15 @@ h3,
   .queue-summary-item:nth-child(n + 3) {
     border-top: 1px solid var(--pf-border);
   }
+  .preview-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .preview-metric:nth-child(3n + 1) {
+    border-left: 0;
+  }
+  .preview-metric:nth-child(n + 4) {
+    border-top: 1px solid var(--pf-border);
+  }
 }
 
 @media (max-width: 600px) {
@@ -1611,7 +1601,7 @@ h3,
     align-items: flex-start;
     flex-direction: column;
   }
-  .queue-dashboard .queue-empty-state > a {
+  .queue-dashboard :where(.queue-empty-state > a) {
     margin-left: 0;
   }
   .job-control-wrap {
@@ -1641,4 +1631,13 @@ h3,
   .preview-page {
     padding: 16px;
   }
+}
+
+.jobs-table td > a {
+  display: block;
+  min-width: 0;
+}
+.jobs-table td > code {
+  display: block;
+  overflow: hidden;
 }

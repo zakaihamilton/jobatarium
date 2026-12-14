@@ -1,16 +1,15 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
-import { apiError, isJsonObject, NO_STORE_HEADERS, readJson } from "@/lib/api-response";
+import { apiError, NO_STORE_HEADERS, readJsonObject } from "@/lib/api-response";
 import { authorizeRequest } from "@/lib/perminister";
-import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { authorizeOrganizationRequest, isResponse, resolveOrganizationId } from "@/lib/route-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const organizationId = await resolveOrganizationId(request);
-  if (!organizationId) return apiError("Provide a valid organizationId.");
-  const actor = await authorizeRequest(request, organizationId, ACTIONS.jobsRead);
-  if (isResponse(actor)) return actor;
+  const authorization = await authorizeOrganizationRequest(request, ACTIONS.jobsRead);
+  if (isResponse(authorization)) return authorization;
+  const { organizationId } = authorization;
   const result = await (await getPool()).query(
     `SELECT retention_days AS "retentionDays", updated_at AS "updatedAt"
      FROM organization_settings WHERE organization_id = $1`,
@@ -23,13 +22,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  let body: unknown;
-  try {
-    body = await readJson(request, 8 * 1024);
-  } catch (error) {
-    return apiError(error instanceof Error ? error.message : "Invalid JSON body.");
-  }
-  if (!isJsonObject(body)) return apiError("Provide a JSON object.");
+  const body = await readJsonObject(request, { maxBytes: 8 * 1024 });
+  if (isResponse(body)) return body;
   const organizationId = await resolveOrganizationId(request, body);
   if (!organizationId) return apiError("Provide a valid organizationId.");
   const actor = await authorizeRequest(request, organizationId, ACTIONS.settingsManage);
