@@ -150,7 +150,11 @@ export default async function JobsPage({
                 {result.jobs.map((job) => (
                   <tr key={job.id}>
                     <td>
-                      <Link className="mono" href={`/jobs/${job.id}`}>
+                      <Link
+                        aria-label={`Open job ${job.id}`}
+                        className="mono"
+                        href={`/jobs/${job.id}`}
+                      >
                         <CellTooltip text={job.id.slice(0, 8)} tooltipText={job.id} />
                       </Link>
                     </td>
