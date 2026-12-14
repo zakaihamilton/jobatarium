@@ -114,16 +114,23 @@ async function recordCallbackEvent(
 }
 
 function metadataOutput(result: Record<string, unknown> | null) {
+  const structuredContent = result?.structuredContent;
+  const output =
+    typeof structuredContent === "object" &&
+    structuredContent !== null &&
+    !Array.isArray(structuredContent)
+      ? (structuredContent as Record<string, unknown>)
+      : result;
   if (
-    !result ||
-    typeof result.summaryText !== "string" ||
-    !result.summaryText.trim() ||
-    !Array.isArray(result.tags) ||
-    !result.tags.every((tag) => typeof tag === "string")
+    !output ||
+    typeof output.summaryText !== "string" ||
+    !output.summaryText.trim() ||
+    !Array.isArray(output.tags) ||
+    !output.tags.every((tag) => typeof tag === "string")
   ) {
     return null;
   }
-  return { summaryText: result.summaryText, tags: result.tags as string[] };
+  return { summaryText: output.summaryText, tags: output.tags as string[] };
 }
 
 function boundedError(message: string) {
