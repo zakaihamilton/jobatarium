@@ -155,7 +155,8 @@ const overviewMetricHelp: Record<string, string> = {
     "Average time per completed job in this queue run. Retries count toward execution time; waiting between attempts does not.",
   "Time remaining":
     "Estimated remaining execution work: queued jobs use this run’s average; running jobs subtract current attempt elapsed time from that average. The work is divided evenly across online workers, with a floor at the longest running job estimate. Similar job durations are assumed; retry delays, worker compatibility, and uneven runtimes can change the actual time.",
-  "Run status": "A run starts when a job enters a fully idle queue. The execution average resets when a new run starts.",
+  "Run status":
+    "A run starts when a job enters a fully idle queue. The execution average resets when a new run starts.",
 };
 
 export function PreviewClient() {
