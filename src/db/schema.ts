@@ -4,12 +4,14 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const workers = pgTable(
   "workers",
@@ -31,11 +33,40 @@ export const workers = pgTable(
   ],
 );
 
+export const queueRuns = pgTable(
+  "queue_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+    completedJobCount: integer("completed_job_count").notNull().default(0),
+    totalExecutionMs: bigint("total_execution_ms", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [
+    index("queue_runs_organization_started_idx").on(table.organizationId, table.startedAt),
+  ],
+);
+
+export const queueRunJobStats = pgTable(
+  "queue_run_job_stats",
+  {
+    queueRunId: uuid("queue_run_id")
+      .notNull()
+      .references(() => queueRuns.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id").notNull(),
+    executionMs: bigint("execution_ms", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.queueRunId, table.jobId] })],
+);
+
 export const jobs = pgTable(
   "jobs",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     organizationId: uuid("organization_id").notNull(),
+    queueRunId: uuid("queue_run_id").references(() => queueRuns.id, { onDelete: "set null" }),
     targetWorkerId: uuid("target_worker_id").references(() => workers.id, { onDelete: "set null" }),
     createdBySubjectId: varchar("created_by_subject_id", { length: 128 }),
     createdByPrincipalId: varchar("created_by_principal_id", { length: 128 }),
@@ -77,6 +108,7 @@ export const jobAttempts = pgTable(
     jobId: uuid("job_id")
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),
+    queueRunId: uuid("queue_run_id").references(() => queueRuns.id, { onDelete: "set null" }),
     workerId: uuid("worker_id").references(() => workers.id, { onDelete: "set null" }),
     attemptNumber: integer("attempt_number").notNull(),
     state: varchar("state", { length: 24 }).notNull().default("running"),
@@ -88,6 +120,7 @@ export const jobAttempts = pgTable(
   (table) => [
     index("job_attempts_job_idx").on(table.jobId, table.attemptNumber),
     index("job_attempts_worker_idx").on(table.workerId, table.startedAt),
+    index("job_attempts_queue_run_idx").on(table.queueRunId),
   ],
 );
 
