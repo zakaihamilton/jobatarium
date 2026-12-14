@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { QueueAutoRefresh } from "@/components/dashboard/queue-auto-refresh";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import type { QueueOverviewJob } from "@/lib/queue-overview";
 
@@ -54,7 +54,6 @@ export function QueueProgressDashboard({
   activeWorkers: number;
   serverNow: number;
 }) {
-  const router = useRouter();
   const [now, setNow] = useState(serverNow);
   const hasActiveJobs = overview.queuedJobs > 0 || overview.runningJobs > 0;
   const displayNow = now || serverNow;
@@ -64,11 +63,6 @@ export function QueueProgressDashboard({
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(clock);
   }, []);
-
-  useEffect(() => {
-    const refresh = window.setInterval(() => router.refresh(), hasActiveJobs ? 5000 : 15000);
-    return () => window.clearInterval(refresh);
-  }, [hasActiveJobs, router]);
 
   const average = overview.averageExecutionMs;
   const averageLabel =
@@ -81,6 +75,7 @@ export function QueueProgressDashboard({
 
   return (
     <div className="page-stack queue-dashboard">
+      <QueueAutoRefresh hasActiveJobs={hasActiveJobs} />
       <header className="queue-dashboard-header">
         <div>
           <span className="queue-dashboard-eyebrow">Queue operations</span>

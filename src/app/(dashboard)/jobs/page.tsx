@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, PageHeader } from "panel-frame-ui";
+import { QueueAutoRefresh } from "@/components/dashboard/queue-auto-refresh";
 import { CellTooltip } from "@/components/jobs/cell-tooltip";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { getPool } from "@/db";
@@ -61,15 +62,23 @@ export default async function JobsPage({
     hasValidSort && (rawDirection === "asc" || rawDirection === "desc")
       ? rawDirection
       : defaultDirection;
-  const result = await listJobs(await getPool(), organization.organizationId, {
-    state,
-    limit: 100,
-    sort,
-    direction,
-  });
+  const pool = await getPool();
+  const [result, activeJobs] = await Promise.all([
+    listJobs(pool, organization.organizationId, {
+      state,
+      limit: 100,
+      sort,
+      direction,
+    }),
+    pool.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM jobs WHERE organization_id = $1 AND state IN ('queued', 'running')`,
+      [organization.organizationId],
+    ),
+  ]);
   const filters = ["all", "queued", "running", "succeeded", "failed", "cancelled"];
   return (
     <div className="page-stack">
+      <QueueAutoRefresh hasActiveJobs={(activeJobs.rows[0]?.count ?? 0) > 0} />
       <div className="page-header-row">
         <PageHeader
           eyebrow="Queue"
