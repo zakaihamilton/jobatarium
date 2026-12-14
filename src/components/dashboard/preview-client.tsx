@@ -146,6 +146,14 @@ const fixtures = {
   },
 };
 
+const overviewMetricHelp: Record<string, string> = {
+  "Running now": "Jobs a worker has claimed and is executing.",
+  Waiting: "Jobs in the queue, including jobs waiting for a retry delay.",
+  "Average execution":
+    "Average time per completed job in this queue run. Retries count toward execution time; waiting between attempts does not.",
+  "Workers online": "Workers currently registered as active in your organization.",
+};
+
 export function PreviewClient() {
   const [screen, setScreen] = useState("overview");
   const [jobState, setJobState] = useState("running");
@@ -373,10 +381,30 @@ export function PreviewClient() {
                   <div className="preview-metrics">
                     {metrics.map(([label, value]) => (
                       <div key={label} className="preview-metric">
-                        <small>{label}</small>
+                        <div className="preview-metric-label">
+                          <small>{label}</small>
+                          <Tooltip
+                            content={overviewMetricHelp[label]}
+                            label={label}
+                            placement="top"
+                            targetClassName="queue-section-info"
+                          />
+                        </div>
                         <strong>{value}</strong>
                       </div>
                     ))}
+                  </div>
+                  <div className="queue-preview-heading">
+                    <div>
+                      <span className="queue-dashboard-eyebrow">Live queue</span>
+                      <h2>Job progress</h2>
+                    </div>
+                    <Tooltip
+                      content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
+                      label="Job progress"
+                      placement="top"
+                      targetClassName="queue-section-info"
+                    />
                   </div>
                   <div className="queue-preview-grid">
                     {sampleJobs

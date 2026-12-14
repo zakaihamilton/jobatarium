@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Tooltip } from "panel-frame-ui";
 import { useEffect, useState } from "react";
 import { QueueAutoRefresh } from "@/components/dashboard/queue-auto-refresh";
 import { StatusBadge } from "@/components/jobs/status-badge";
@@ -15,6 +16,12 @@ type QueueOverview = {
   runningJobs: number;
   jobs: QueueOverviewJob[];
 };
+
+function SectionInfo({ label, content }: { label: string; content: string }) {
+  return (
+    <Tooltip content={content} label={label} placement="top" targetClassName="queue-section-info" />
+  );
+}
 
 function formatDuration(milliseconds: number) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -91,19 +98,37 @@ export function QueueProgressDashboard({
 
       <section className="queue-summary" aria-label="Queue health">
         <div className="queue-summary-item">
-          <span>Running now</span>
+          <span className="queue-summary-label">
+            <span>Running now</span>
+            <SectionInfo
+              label="Running now"
+              content="Jobs a worker has claimed and is executing."
+            />
+          </span>
           <strong>{overview.runningJobs}</strong>
           <small>
             {activeWorkers} {activeWorkers === 1 ? "worker" : "workers"} online
           </small>
         </div>
         <div className="queue-summary-item">
-          <span>Waiting</span>
+          <span className="queue-summary-label">
+            <span>Waiting</span>
+            <SectionInfo
+              label="Waiting"
+              content="Jobs in the queue, including jobs waiting for a retry delay."
+            />
+          </span>
           <strong>{overview.queuedJobs}</strong>
           <small>Jobs ready for a worker</small>
         </div>
         <div className="queue-summary-item queue-summary-average">
-          <span>Average execution</span>
+          <span className="queue-summary-label">
+            <span>Average execution</span>
+            <SectionInfo
+              label="Average execution"
+              content="Average time per completed job in this queue run. Retries count toward execution time; waiting between attempts does not."
+            />
+          </span>
           <strong>{averageLabel}</strong>
           <small>
             {average === null
@@ -114,7 +139,13 @@ export function QueueProgressDashboard({
           </small>
         </div>
         <div className="queue-summary-item">
-          <span>Run status</span>
+          <span className="queue-summary-label">
+            <span>Run status</span>
+            <SectionInfo
+              label="Run status"
+              content="A run starts when a job enters a fully idle queue. The execution average resets when a new run starts."
+            />
+          </span>
           <strong className="queue-run-status">{runLabel}</strong>
           <small>
             {overview.queueRunStartedAt
@@ -128,7 +159,13 @@ export function QueueProgressDashboard({
         <div className="queue-section-heading">
           <div>
             <span className="queue-dashboard-eyebrow">Live queue</span>
-            <h2 id="queue-progress-title">Job progress</h2>
+            <div className="queue-section-title">
+              <h2 id="queue-progress-title">Job progress</h2>
+              <SectionInfo
+                label="Job progress"
+                content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
+              />
+            </div>
           </div>
           <Link className="subtle-link" href="/jobs">
             Browse all jobs →

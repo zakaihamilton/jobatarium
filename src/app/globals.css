@@ -818,6 +818,12 @@ h3,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.preview-metric-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .preview-metric strong {
   display: block;
   margin-top: 0;
@@ -1261,6 +1267,15 @@ h3,
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
+.queue-summary-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.queue-section-info {
+  flex: 0 0 auto;
+  text-transform: none;
+}
 .queue-summary-item strong {
   overflow: hidden;
   font-family: var(--pf-font-display);
@@ -1289,6 +1304,11 @@ h3,
 }
 .queue-section-heading h2 {
   font-size: 20px;
+}
+.queue-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .queue-job-grid {
   display: grid;
@@ -1446,6 +1466,18 @@ h3,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 14px;
+}
+.queue-preview-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 -4px;
+}
+.queue-preview-heading h2 {
+  margin: 4px 0 0;
+  font-family: var(--pf-font-display);
+  font-size: 18px;
+  letter-spacing: -0.035em;
 }
 .queue-preview-card {
   display: grid;
