@@ -191,6 +191,7 @@ export function PreviewClient() {
         utilities={<Badge tone="success">No login</Badge>}
       >
         <PreviewDropdown
+          key={screen}
           label="Preview page"
           value={screen}
           options={screens}
@@ -332,6 +333,7 @@ export function PreviewClient() {
                     <div className="panel-body">
                       <div className="preview-state-control">
                         <PreviewDropdown
+                          key={jobState}
                           label="Synthetic job state"
                           value={jobState}
                           options={jobStates}
