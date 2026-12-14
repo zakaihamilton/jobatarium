@@ -790,6 +790,7 @@ h3,
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0;
+  margin: 16px;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-md);
   background: var(--pf-surface);
@@ -1478,7 +1479,7 @@ h3,
 .queue-preview-section {
   display: grid;
   gap: 12px;
-  margin-top: 16px;
+  margin: 0 16px 16px;
   padding: 14px;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-md);
@@ -1576,6 +1577,13 @@ h3,
   }
   .preview-metric:nth-child(n + 3) {
     border-top: 1px solid var(--pf-border);
+  }
+  .preview-metrics {
+    margin: 12px;
+  }
+  .queue-preview-section {
+    margin: 0 12px 12px;
+    padding: 12px;
   }
   .page-header-row {
     align-items: flex-start;
