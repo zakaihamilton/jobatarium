@@ -159,17 +159,17 @@ export function QueueProgressDashboard({
         <div className="queue-section-heading">
           <div>
             <span className="queue-dashboard-eyebrow">Live queue</span>
-            <div className="queue-section-title">
-              <h2 id="queue-progress-title">Job progress</h2>
-              <SectionInfo
-                label="Job progress"
-                content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
-              />
-            </div>
+            <h2 id="queue-progress-title">Job progress</h2>
           </div>
-          <Link className="subtle-link" href="/jobs">
-            Browse all jobs →
-          </Link>
+          <div className="queue-section-actions">
+            <Link className="subtle-link" href="/jobs">
+              Browse all jobs →
+            </Link>
+            <SectionInfo
+              label="Job progress"
+              content="Active jobs show their state, elapsed time, assigned worker, and latest worker-reported phase or logs."
+            />
+          </div>
         </div>
 
         {overview.jobs.length ? (

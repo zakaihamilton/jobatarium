@@ -821,8 +821,10 @@ h3,
 .preview-metric-label {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   min-width: 0;
+  width: 100%;
 }
 .preview-metric strong {
   display: block;
@@ -1270,7 +1272,9 @@ h3,
 .queue-summary-label {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 7px;
+  width: 100%;
 }
 .queue-section-info {
   flex: 0 0 auto;
@@ -1301,11 +1305,12 @@ h3,
 }
 .queue-section-heading {
   align-items: center;
+  padding: 4px 8px;
 }
 .queue-section-heading h2 {
   font-size: 20px;
 }
-.queue-section-title {
+.queue-section-actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1470,8 +1475,10 @@ h3,
 .queue-preview-heading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin: 6px 0 -4px;
+  margin: 16px 0 2px;
+  padding: 0 14px;
 }
 .queue-preview-heading h2 {
   margin: 4px 0 0;
