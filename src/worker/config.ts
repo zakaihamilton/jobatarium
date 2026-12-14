@@ -50,6 +50,7 @@ const mcpHandler = z.object({
   args: z.array(z.string().max(2048)).max(64).default([]),
   env: z.record(z.string(), z.string()).default({}),
   cwd: z.string().max(1024).optional(),
+  outputRoots: z.array(z.string().min(1).max(1024)).max(32).default([]),
   tools: z
     .array(
       z.object({
