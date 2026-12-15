@@ -108,6 +108,8 @@ const fixtures = {
     metrics: [
       ["Running now", "2"],
       ["Waiting", "1"],
+      ["Succeeded", "218"],
+      ["Failed", "15"],
       ["Average execution", "4m 32s"],
       ["Time remaining", "2m 14s"],
       ["Run status", "Queue run active"],

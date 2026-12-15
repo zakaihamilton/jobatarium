@@ -14,6 +14,8 @@ type QueueOverview = {
   completedJobs: number;
   queuedJobs: number;
   runningJobs: number;
+  succeededJobs: number;
+  failedJobs: number;
   jobs: QueueOverviewJob[];
 };
 
@@ -175,6 +177,22 @@ export function QueueProgressDashboard({
           <strong>{overview.queuedJobs}</strong>
           <small>Jobs ready for a worker</small>
         </div>
+        <div className="queue-summary-item">
+          <span className="queue-summary-label">
+            <span>Succeeded</span>
+            <SectionInfo label="Succeeded" content="Jobs that completed successfully." />
+          </span>
+          <strong>{overview.succeededJobs}</strong>
+          <small>Completed successfully</small>
+        </div>
+        <div className="queue-summary-item">
+          <span className="queue-summary-label">
+            <span>Failed</span>
+            <SectionInfo label="Failed" content="Jobs that finished after an error." />
+          </span>
+          <strong>{overview.failedJobs}</strong>
+          <small>Finished with an error</small>
+        </div>
         <div className="queue-summary-item queue-summary-average">
           <span className="queue-summary-label">
             <span>Average execution</span>
@@ -329,6 +347,7 @@ export function QueueProgressDashboard({
           </p>
         ) : null}
       </section>
+
     </div>
   );
 }

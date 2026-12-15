@@ -33,6 +33,8 @@ describe("getQueueOverview", () => {
             completedJobs: 2,
             queuedJobs: 1,
             runningJobs: 1,
+            succeededJobs: 8,
+            failedJobs: 3,
           },
         ],
       })
@@ -45,6 +47,8 @@ describe("getQueueOverview", () => {
       completedJobs: 2,
       queuedJobs: 1,
       runningJobs: 1,
+      succeededJobs: 8,
+      failedJobs: 3,
       jobs: [activeJob],
     });
     expect(query).toHaveBeenCalledTimes(2);
@@ -52,6 +56,8 @@ describe("getQueueOverview", () => {
     expect(query.mock.calls[0]?.[0]).toContain("total_execution_ms::float8 / completed_job_count");
     expect(query.mock.calls[0]?.[0]).toContain("ORDER BY started_at DESC, id DESC");
     expect(query.mock.calls[1]?.[0]).toContain("LIMIT 20");
+    expect(query.mock.calls[0]?.[0]).toContain("state = 'succeeded'");
+    expect(query.mock.calls[0]?.[0]).toContain("state = 'failed'");
   });
 
   it("handles an empty organization and a run with no completed executions", async () => {
@@ -65,6 +71,8 @@ describe("getQueueOverview", () => {
             completedJobs: 0,
             queuedJobs: 0,
             runningJobs: 0,
+            succeededJobs: 0,
+            failedJobs: 0,
           },
         ],
       })
@@ -77,6 +85,8 @@ describe("getQueueOverview", () => {
       queuedJobs: 0,
       runningJobs: 0,
       jobs: [],
+      succeededJobs: 0,
+      failedJobs: 0,
     });
   });
 
@@ -91,6 +101,8 @@ describe("getQueueOverview", () => {
       queuedJobs: 0,
       runningJobs: 0,
       jobs: [],
+      succeededJobs: 0,
+      failedJobs: 0,
     });
   });
 });

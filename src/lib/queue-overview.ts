@@ -24,6 +24,8 @@ export async function getQueueOverview(pool: Pool, organizationId: string) {
       completedJobs: number;
       queuedJobs: number;
       runningJobs: number;
+      succeededJobs: number;
+      failedJobs: number;
     }>(
       `WITH latest_run AS (
          SELECT id, started_at, completed_job_count, total_execution_ms
@@ -38,7 +40,9 @@ export async function getQueueOverview(pool: Pool, organizationId: string) {
            THEN total_execution_ms::float8 / completed_job_count ELSE NULL END FROM latest_run) AS "averageExecutionMs",
          COALESCE((SELECT completed_job_count FROM latest_run), 0)::int AS "completedJobs",
          (SELECT count(*)::int FROM jobs WHERE organization_id = $1 AND state = 'queued') AS "queuedJobs",
-         (SELECT count(*)::int FROM jobs WHERE organization_id = $1 AND state = 'running') AS "runningJobs"`,
+         (SELECT count(*)::int FROM jobs WHERE organization_id = $1 AND state = 'running') AS "runningJobs",
+         (SELECT count(*)::int FROM jobs WHERE organization_id = $1 AND state = 'succeeded') AS "succeededJobs",
+         (SELECT count(*)::int FROM jobs WHERE organization_id = $1 AND state = 'failed') AS "failedJobs"`,
       [organizationId],
     ),
     pool.query<QueueOverviewJob>(
@@ -66,6 +70,8 @@ export async function getQueueOverview(pool: Pool, organizationId: string) {
     completedJobs: metrics?.completedJobs ?? 0,
     queuedJobs: metrics?.queuedJobs ?? 0,
     runningJobs: metrics?.runningJobs ?? 0,
+    succeededJobs: metrics?.succeededJobs ?? 0,
+    failedJobs: metrics?.failedJobs ?? 0,
     jobs: activeJobs.rows,
   };
 }
