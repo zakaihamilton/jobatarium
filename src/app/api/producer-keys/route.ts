@@ -6,7 +6,7 @@ import { isResponse, resolveOrganizationId } from "@/lib/route-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const integrationName = "screens-transcriber-discovery";
+const integrationName = "jobatarium-mcp-producer";
 const maxFormBytes = 8 * 1024;
 
 function download(contents: string) {
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
     const apiUrl = new URL(request.url).origin;
     const contents = [
-      "# Keep this file private. It contains a Jobatarium producer credential.",
+      "# Keep this file private. It contains a Jobatarium MCP producer credential.",
       `JOBATARIUM_API_URL=${apiUrl}`,
       `JOBATARIUM_ORGANIZATION_ID=${organizationId}`,
       `JOBATARIUM_PRODUCER_TOKEN=${keyValue.token}`,

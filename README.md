@@ -110,6 +110,16 @@ MCP handlers can upload output files by returning `structuredContent.artifacts` 
 
 Rotate a worker credential from the dashboard when it needs replacement. Disabling a worker disables its Perminister integration and stops it claiming jobs.
 
+## MCP job submission
+
+On the **Workers** page, an organization admin can create an MCP producer key. The downloaded file contains the API origin, organization ID, and one-time producer token. Keep the token private and configure an MCP client such as Stepper to connect to:
+
+```text
+{JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}
+```
+
+Use `JOBATARIUM_PRODUCER_TOKEN` as the bearer token. The server exposes `list_handlers` to show handlers advertised by online workers and `submit_job` to queue one with a JSON `payload`; `targetWorkerId` and `idempotencyKey` are optional. A queued job is picked up by an online worker that has that exact handler in its local allowlist. For an MCP handler, the worker invokes only the server command and tool mapped in its private worker config. The agent cannot add a command, MCP server, network endpoint, or unconfigured handler through the job payload.
+
 ## Deploying to Vercel
 
 1. Add the environment variables from `.env.example` to the Vercel project. Set `JOBATARIUM_APP_ORIGIN` to the production HTTPS origin and configure the same Perminister callback.

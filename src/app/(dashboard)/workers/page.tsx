@@ -49,20 +49,23 @@ export default async function WorkersPage() {
           <Card className="panel-card">
             <div className="panel-heading">
               <div>
-                <h2>Session discovery</h2>
-                <p>Create a producer key for the local Screens Transcriber scheduler.</p>
+                <h2>Connect an agent</h2>
+                <p>Create a producer key for an MCP client such as Stepper.</p>
               </div>
             </div>
             <div className="panel-body">
               <p className="body-copy">
                 The downloaded environment file contains a one-time key limited to{" "}
                 <code>jobatarium:jobs:submit</code>. Save it privately as{" "}
-                <code>.env.jobatarium-producer</code> in the Screens Transcriber checkout.
+                <code>.env.jobatarium-producer</code>. Connect your MCP client to{" "}
+                <code>{`{JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}`}</code>{" "}
+                and set its bearer token to <code>JOBATARIUM_PRODUCER_TOKEN</code>. The MCP tool
+                submits handlers already configured on a connected worker.
               </p>
               <form action="/api/producer-keys" method="post">
                 <input name="organizationId" type="hidden" value={organization.organizationId} />
                 <Button type="submit" variant="secondary">
-                  Create producer key
+                  Create MCP key
                 </Button>
               </form>
             </div>

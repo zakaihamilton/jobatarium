@@ -37,6 +37,32 @@ export default async function ApiGuidePage() {
           <pre className="json-block">{curl}</pre>
         </div>
       </Card>
+      <Card className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h2>Connect an MCP agent</h2>
+            <p>Submit jobs from an MCP client such as Stepper.</p>
+          </div>
+        </div>
+        <div className="panel-body">
+          <ol className="steps-list">
+            <li>On the Workers page, create an MCP key and keep the downloaded token private.</li>
+            <li>
+              Set the MCP server URL to{" "}
+              <code>{`{JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}`}</code>
+              .
+            </li>
+            <li>
+              Authenticate with <code>JOBATARIUM_PRODUCER_TOKEN</code> as a bearer token.
+            </li>
+          </ol>
+          <p className="body-copy">
+            Call <code>list_handlers</code> to see handlers advertised by online workers, then call{" "}
+            <code>submit_job</code> with that handler and its JSON payload. The worker runs it using
+            its local allowlist. The job payload cannot add commands, servers, or endpoints.
+          </p>
+        </div>
+      </Card>
       <div className="detail-grid">
         <Card className="panel-card">
           <div className="panel-heading">

@@ -342,6 +342,75 @@ const SPEC: OpenApiDocument = {
         security: BEARER_SECURITY,
       },
     },
+    "/api/mcp": {
+      post: {
+        operationId: "postMcp",
+        summary: "MCP Streamable HTTP endpoint",
+        description:
+          "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers and submit_job. The organization-scoped producer key requires jobatarium:jobs:submit.",
+        tags: ["MCP"],
+        parameters: [
+          {
+            name: "organizationId",
+            in: "query",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "MCP-Protocol-Version",
+            in: "header",
+            required: false,
+            schema: { type: "string", const: "2025-03-26" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                oneOf: [
+                  { $ref: "#/components/schemas/GenericJsonObject" },
+                  {
+                    type: "array",
+                    items: { $ref: "#/components/schemas/GenericJsonObject" },
+                  },
+                ],
+              },
+              example: {
+                jsonrpc: "2.0",
+                id: 1,
+                method: "tools/call",
+                params: {
+                  name: "submit_job",
+                  arguments: { handler: "demo.echo", payload: { message: "hello" } },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "MCP JSON-RPC response",
+            content: {
+              "application/json": {
+                schema: {
+                  oneOf: [
+                    { $ref: "#/components/schemas/GenericJsonObject" },
+                    {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/GenericJsonObject" },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          "202": { description: "MCP notification accepted" },
+          "401": { description: "Missing or invalid producer credential" },
+        },
+        security: BEARER_SECURITY,
+      },
+    },
     "/api/jobs/{jobId}": {
       get: {
         operationId: "getJobsJobId",
