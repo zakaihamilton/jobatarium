@@ -254,7 +254,7 @@ export async function getJobDetail(pool: Pool, organizationId: string, jobId: st
     ),
     pool.query(
       `SELECT id, direction, state, file_name AS "fileName", content_type AS "contentType",
-       size_bytes AS "sizeBytes", created_at AS "createdAt", completed_at AS "completedAt"
+       size_bytes::int AS "sizeBytes", created_at AS "createdAt", completed_at AS "completedAt"
        FROM artifacts WHERE job_id = $1 AND organization_id = $2 ORDER BY created_at`,
       [jobId, organizationId],
     ),
@@ -282,7 +282,7 @@ export async function getProducerJobDetail(pool: Pool, actor: JobActor, jobId: s
     completedAt: string | null;
   }>(
     `SELECT id, state, object_key AS "objectKey", file_name AS "fileName",
-       content_type AS "contentType", size_bytes AS "sizeBytes",
+       content_type AS "contentType", size_bytes::int AS "sizeBytes",
        created_at AS "createdAt", completed_at AS "completedAt"
      FROM artifacts
      WHERE organization_id = $1 AND job_id = $2 AND direction = 'output'
@@ -600,7 +600,7 @@ export async function claimJob(
       [workerId],
     );
     const inputArtifacts = await client.query(
-      `SELECT id, file_name AS "fileName", content_type AS "contentType", size_bytes AS "sizeBytes"
+      `SELECT id, file_name AS "fileName", content_type AS "contentType", size_bytes::int AS "sizeBytes"
        FROM artifacts WHERE job_id = $1 AND organization_id = $2 AND direction = 'input' AND state = 'ready'`,
       [job.id, actor.organizationId],
     );

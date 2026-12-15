@@ -63,7 +63,7 @@ export async function createArtifact(
        VALUES ($1, $2, $3, $4, 'uploading', $5, $6, $7, $8, $9, $10, $11, now() + interval '24 hours')
        RETURNING id, organization_id AS "organizationId", job_id AS "jobId", direction, state, object_key AS "objectKey",
        multipart_upload_id AS "multipartUploadId", file_name AS "fileName", content_type AS "contentType",
-       size_bytes AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
+       size_bytes::int AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
        uploaded_by_worker_id AS "uploadedByWorkerId", upload_expires_at AS "uploadExpiresAt"`,
       [
         id,
@@ -90,7 +90,7 @@ export async function getArtifact(pool: Pool, organizationId: string, artifactId
   const result = await pool.query<ArtifactRow>(
     `SELECT id, organization_id AS "organizationId", job_id AS "jobId", direction, state, object_key AS "objectKey",
      multipart_upload_id AS "multipartUploadId", file_name AS "fileName", content_type AS "contentType",
-     size_bytes AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
+     size_bytes::int AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
      uploaded_by_worker_id AS "uploadedByWorkerId", upload_expires_at AS "uploadExpiresAt"
      FROM artifacts WHERE organization_id = $1 AND id = $2`,
     [organizationId, artifactId],
@@ -146,7 +146,7 @@ export async function completeArtifact(pool: Pool, artifact: ArtifactRow) {
       completed_at = now() WHERE id = $1 AND state = 'uploading'
       RETURNING id, organization_id AS "organizationId", job_id AS "jobId", direction, state, object_key AS "objectKey",
       multipart_upload_id AS "multipartUploadId", file_name AS "fileName", content_type AS "contentType",
-      size_bytes AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
+      size_bytes::int AS "sizeBytes", uploaded_by_subject_id AS "uploadedBySubjectId",
       uploaded_by_worker_id AS "uploadedByWorkerId", upload_expires_at AS "uploadExpiresAt"`,
     [artifact.id],
   );
