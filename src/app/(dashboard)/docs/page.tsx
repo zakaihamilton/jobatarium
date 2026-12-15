@@ -40,12 +40,13 @@ export default async function ApiGuidePage() {
       <Card className="panel-card">
         <div className="panel-heading">
           <div>
-            <h2>Connect an MCP agent</h2>
-            <p>Submit jobs from an MCP client such as Stepper.</p>
+            <h2>Connect Claude as an MCP client</h2>
+            <p>Stepper runs separately as the Jobatarium worker.</p>
           </div>
         </div>
         <div className="panel-body">
           <ol className="steps-list">
+            <li>Run Stepper as a worker with the handlers you want Jobatarium to execute.</li>
             <li>On the Workers page, create an MCP key and keep the downloaded token private.</li>
             <li>
               Set the MCP server URL to{" "}
@@ -58,8 +59,10 @@ export default async function ApiGuidePage() {
           </ol>
           <p className="body-copy">
             Call <code>list_handlers</code> to see handlers advertised by online workers, then call{" "}
-            <code>submit_job</code> with that handler and its JSON payload. The worker runs it using
-            its local allowlist. The job payload cannot add commands, servers, or endpoints.
+            <code>submit_job</code> with a handler and its JSON payload. Use <code>get_job</code> to
+            read the job status, result, and output artifacts. Ready artifacts include a short-lived
+            download URL. The worker runs jobs using its local allowlist; job payloads cannot add
+            commands, servers, or endpoints.
           </p>
         </div>
       </Card>

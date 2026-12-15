@@ -1,14 +1,15 @@
 import { getPool } from "@/db";
 import { ACTIONS } from "@/lib/actions";
 import { apiError, isJsonObject, readJson } from "@/lib/api-response";
-import { createJob } from "@/lib/jobs";
+import { artifactDownloadUrl } from "@/lib/artifacts";
+import { createJob, getProducerJobDetail } from "@/lib/jobs";
 import { type AuthorizedActor, authorizeRequest } from "@/lib/perminister";
 import { resolveOrganizationId } from "@/lib/route-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const protocolVersion = "2025-03-26";
+const protocolVersion = "2025-06-18";
 const maxPayloadBytes = 700_000;
 
 type RpcId = string | number;
@@ -77,6 +78,20 @@ const handlersTool = {
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
+const getJobTool = {
+  name: "get_job",
+  description:
+    "Get the status and result of a job submitted with this producer key, including output artifact metadata and short-lived download URLs.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      jobId: { type: "string", format: "uuid", description: "The Jobatarium job ID." },
+    },
+    required: ["jobId"],
+    additionalProperties: false,
+  },
+};
+
 function isRpcId(value: unknown): value is RpcId {
   return typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
 }
@@ -112,6 +127,74 @@ async function listHandlers(actor: AuthorizedActor) {
     ],
     structuredContent: { handlers },
   };
+}
+
+async function getJob(argumentsValue: unknown, actor: AuthorizedActor) {
+  if (!isJsonObject(argumentsValue) || typeof argumentsValue.jobId !== "string") {
+    return { kind: "invalid" as const, message: "get_job requires a jobId." };
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(argumentsValue.jobId)) {
+    return { kind: "invalid" as const, message: "jobId must be a UUID." };
+  }
+
+  try {
+    const detail = await getProducerJobDetail(await getPool(), actor, argumentsValue.jobId);
+    if (!detail) {
+      return {
+        kind: "result" as const,
+        isError: true,
+        content: [{ type: "text", text: "Job not found for this producer." }],
+      };
+    }
+    const job = detail.job;
+    const outputArtifacts = await Promise.all(
+      detail.artifacts.map(async (artifact) => {
+        let downloadUrl: string | null = null;
+        if (artifact.state === "ready") {
+          try {
+            downloadUrl = await artifactDownloadUrl(artifact);
+          } catch {
+            // Keep job status available if signing a download URL temporarily fails.
+          }
+        }
+        return {
+          id: artifact.id,
+          state: artifact.state,
+          fileName: artifact.fileName,
+          contentType: artifact.contentType,
+          sizeBytes: artifact.sizeBytes,
+          createdAt: artifact.createdAt,
+          completedAt: artifact.completedAt,
+          downloadUrl,
+          ...(downloadUrl ? { downloadUrlExpiresInSeconds: 900 } : {}),
+        };
+      }),
+    );
+    const result = {
+      id: job.id,
+      handler: job.handler,
+      state: job.state,
+      result: job.result,
+      errorMessage: job.errorMessage,
+      progress: job.progress,
+      createdAt: job.createdAt,
+      startedAt: job.startedAt,
+      updatedAt: job.updatedAt,
+      finishedAt: job.finishedAt,
+      outputArtifacts,
+    };
+    return {
+      kind: "result" as const,
+      content: [{ type: "text", text: JSON.stringify(result) }],
+      structuredContent: { job: result },
+    };
+  } catch {
+    return {
+      kind: "result" as const,
+      isError: true,
+      content: [{ type: "text", text: "Could not read this job." }],
+    };
+  }
 }
 
 async function submitJob(argumentsValue: unknown, actor: AuthorizedActor) {
@@ -208,11 +291,12 @@ async function handleRpcMessage(
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: "jobatarium", version: "0.1.0" },
       instructions:
-        "Submit jobs only for handlers configured on connected workers. A worker must be online for queued jobs to run.",
+        "Use list_handlers to find handlers, submit_job to queue work, and get_job to read status, results, and output artifacts for jobs submitted with this producer key.",
     });
   }
   if (rpc.method === "ping") return rpcResponse(id, {});
-  if (rpc.method === "tools/list") return rpcResponse(id, { tools: [handlersTool, jobTool] });
+  if (rpc.method === "tools/list")
+    return rpcResponse(id, { tools: [handlersTool, jobTool, getJobTool] });
 
   if (rpc.method === "tools/call") {
     if (!isJsonObject(rpc.params) || typeof rpc.params.name !== "string") {
@@ -247,6 +331,18 @@ async function handleRpcMessage(
       const submitted = await submitJob(args, actor);
       if (submitted.kind === "invalid") return rpcErrorObject(id, -32602, submitted.message);
       const { kind: _kind, ...result } = submitted;
+      return rpcResponse(id, result);
+    }
+    if (toolName === "get_job") {
+      if (!isJsonObject(args)) {
+        return rpcErrorObject(id, -32602, "get_job requires an arguments object.");
+      }
+      if (Object.keys(args).some((key) => key !== "jobId")) {
+        return rpcErrorObject(id, -32602, "get_job received an unsupported argument.");
+      }
+      const detail = await getJob(args, actor);
+      if (detail.kind === "invalid") return rpcErrorObject(id, -32602, detail.message);
+      const { kind: _kind, ...result } = detail;
       return rpcResponse(id, result);
     }
     return rpcErrorObject(id, -32602, `Unknown tool: ${toolName}`);

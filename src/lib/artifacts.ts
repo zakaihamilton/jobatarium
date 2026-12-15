@@ -129,12 +129,17 @@ export async function completeArtifact(pool: Pool, artifact: ArtifactRow) {
   await completeMultipartObject(artifact.objectKey, artifact.multipartUploadId);
   const actualSize = await artifactObjectSize(artifact.objectKey);
   if (actualSize !== artifact.sizeBytes || actualSize > MAX_ARTIFACT_BYTES) {
+    console.warn(
+      `[artifacts] size mismatch for ${artifact.id}: stored ${actualSize} bytes, declared ${artifact.sizeBytes} bytes`,
+    );
     await deleteArtifactObject(artifact.objectKey).catch(() => undefined);
     await pool.query(
       `UPDATE artifacts SET state = 'failed', multipart_upload_id = NULL WHERE id = $1`,
       [artifact.id],
     );
-    throw new Error("The uploaded file size does not match the declared size.");
+    throw new Error(
+      `Uploaded file size ${actualSize} bytes does not match the declared size ${artifact.sizeBytes} bytes.`,
+    );
   }
   const result = await pool.query<ArtifactRow>(
     `UPDATE artifacts SET state = 'ready', multipart_upload_id = NULL, upload_expires_at = NULL,
@@ -148,7 +153,9 @@ export async function completeArtifact(pool: Pool, artifact: ArtifactRow) {
   return result.rows[0] ?? (await getArtifact(pool, artifact.organizationId, artifact.id));
 }
 
-export async function artifactDownloadUrl(artifact: ArtifactRow) {
+export async function artifactDownloadUrl(
+  artifact: Pick<ArtifactRow, "state" | "objectKey" | "fileName">,
+) {
   if (artifact.state !== "ready") throw new Error("Artifact is not ready to download.");
   return signedArtifactDownload(artifact.objectKey, artifact.fileName);
 }

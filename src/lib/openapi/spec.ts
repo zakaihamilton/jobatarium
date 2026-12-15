@@ -347,7 +347,7 @@ const SPEC: OpenApiDocument = {
         operationId: "postMcp",
         summary: "MCP Streamable HTTP endpoint",
         description:
-          "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers and submit_job. The organization-scoped producer key requires jobatarium:jobs:submit.",
+          "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers, submit_job, and get_job. The organization-scoped producer key requires jobatarium:jobs:submit.",
         tags: ["MCP"],
         parameters: [
           {
@@ -360,7 +360,7 @@ const SPEC: OpenApiDocument = {
             name: "MCP-Protocol-Version",
             in: "header",
             required: false,
-            schema: { type: "string", const: "2025-03-26" },
+            schema: { type: "string", const: "2025-06-18" },
           },
         ],
         requestBody: {

@@ -262,6 +262,36 @@ export async function getJobDetail(pool: Pool, organizationId: string, jobId: st
   return { ...job, events: events.rows, attempts: attempts.rows, artifacts: artifacts.rows };
 }
 
+export async function getProducerJobDetail(pool: Pool, actor: JobActor, jobId: string) {
+  if (!actor.servicePrincipalId) return null;
+  const result = await pool.query<JobRow>(
+    `SELECT ${jobColumns} FROM jobs
+     WHERE organization_id = $1 AND id = $2 AND created_by_principal_id = $3`,
+    [actor.organizationId, jobId, actor.servicePrincipalId],
+  );
+  const job = result.rows[0];
+  if (!job) return null;
+  const artifacts = await pool.query<{
+    id: string;
+    state: "uploading" | "ready" | "failed";
+    objectKey: string;
+    fileName: string;
+    contentType: string;
+    sizeBytes: number;
+    createdAt: string;
+    completedAt: string | null;
+  }>(
+    `SELECT id, state, object_key AS "objectKey", file_name AS "fileName",
+       content_type AS "contentType", size_bytes AS "sizeBytes",
+       created_at AS "createdAt", completed_at AS "completedAt"
+     FROM artifacts
+     WHERE organization_id = $1 AND job_id = $2 AND direction = 'output'
+     ORDER BY created_at`,
+    [actor.organizationId, jobId],
+  );
+  return { job, artifacts: artifacts.rows };
+}
+
 export async function createJob(
   pool: Pool,
   actor: JobActor,

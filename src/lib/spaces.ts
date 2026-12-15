@@ -45,6 +45,8 @@ function config() {
         endpoint: url.origin,
         region,
         forcePathStyle: false,
+        requestChecksumCalculation: "WHEN_REQUIRED",
+        responseChecksumValidation: "WHEN_REQUIRED",
         credentials: { accessKeyId, secretAccessKey },
       }),
     };

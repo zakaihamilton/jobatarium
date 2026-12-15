@@ -49,8 +49,8 @@ export default async function WorkersPage() {
           <Card className="panel-card">
             <div className="panel-heading">
               <div>
-                <h2>Connect an agent</h2>
-                <p>Create a producer key for an MCP client such as Stepper.</p>
+                <h2>Connect Claude</h2>
+                <p>Create a producer key for the MCP client.</p>
               </div>
             </div>
             <div className="panel-body">
@@ -59,8 +59,8 @@ export default async function WorkersPage() {
                 <code>jobatarium:jobs:submit</code>. Save it privately as{" "}
                 <code>.env.jobatarium-producer</code>. Connect your MCP client to{" "}
                 <code>{`{JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}`}</code>{" "}
-                and set its bearer token to <code>JOBATARIUM_PRODUCER_TOKEN</code>. The MCP tool
-                submits handlers already configured on a connected worker.
+                and set its bearer token to <code>JOBATARIUM_PRODUCER_TOKEN</code>. Stepper runs as
+                the worker and provides handlers for Jobatarium to execute.
               </p>
               <form action="/api/producer-keys" method="post">
                 <input name="organizationId" type="hidden" value={organization.organizationId} />

@@ -112,13 +112,13 @@ Rotate a worker credential from the dashboard when it needs replacement. Disabli
 
 ## MCP job submission
 
-On the **Workers** page, an organization admin can create an MCP producer key. The downloaded file contains the API origin, organization ID, and one-time producer token. Keep the token private and configure an MCP client such as Stepper to connect to:
+On the **Workers** page, an organization admin can create an MCP producer key. The downloaded file contains the API origin, organization ID, and one-time producer token. Keep the token private and configure Claude as the MCP client to connect to:
 
 ```text
 {JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}
 ```
 
-Use `JOBATARIUM_PRODUCER_TOKEN` as the bearer token. The server exposes `list_handlers` to show handlers advertised by online workers and `submit_job` to queue one with a JSON `payload`; `targetWorkerId` and `idempotencyKey` are optional. A queued job is picked up by an online worker that has that exact handler in its local allowlist. For an MCP handler, the worker invokes only the server command and tool mapped in its private worker config. The agent cannot add a command, MCP server, network endpoint, or unconfigured handler through the job payload.
+Use `JOBATARIUM_PRODUCER_TOKEN` as the bearer token. Stepper runs separately as the worker and advertises the handlers configured in its local worker config. The MCP server exposes `list_handlers`, `submit_job`, and `get_job`; the last tool returns status, result, and output artifact metadata with short-lived download URLs for ready files. For an MCP handler, Stepper invokes only the server command and tool mapped in its private worker config. The agent cannot add a command, MCP server, network endpoint, or unconfigured handler through the job payload.
 
 ## Deploying to Vercel
 
