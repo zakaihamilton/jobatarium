@@ -8,7 +8,7 @@ import { responseError } from "@/lib/client-api";
 
 type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
-type Action = "retry" | "stop" | "restart";
+type Action = "retry" | "stop" | "restart" | "delete";
 
 function errorMessage(data: unknown) {
   return responseError(data, "Could not update this job.");
@@ -27,15 +27,22 @@ export function JobActions({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Action | null>(null);
   const [stopDialogOpen, setStopDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   async function runAction(action: Action) {
     setError("");
     setBusy(action);
     try {
-      const response = await fetch(`/api/jobs/${jobId}/${action}`, { method: "POST" });
+      const response = await fetch(
+        action === "delete" ? `/api/jobs/${jobId}` : `/api/jobs/${jobId}/${action}`,
+        { method: action === "delete" ? "DELETE" : "POST" },
+      );
       if (!response.ok) {
         setError(errorMessage(await response.json().catch(() => null)));
         return;
+      }
+      if (action === "delete") {
+        router.push("/jobs");
       }
       router.refresh();
     } catch {
@@ -105,6 +112,26 @@ export function JobActions({
     );
   }
 
+  if (state === "succeeded" || state === "failed" || state === "cancelled") {
+    controls.push(
+      <Tooltip
+        key="delete"
+        content="Permanently remove this job, its attempt history, logs, and artifact records."
+        label="Delete job"
+        placement="bottom"
+      >
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => setDeleteDialogOpen(true)}
+          disabled={busy !== null}
+        >
+          {busy === "delete" ? "Deleting…" : "Delete job"}
+        </Button>
+      </Tooltip>,
+    );
+  }
+
   return (
     <div className="job-control-wrap">
       <div className="job-control-buttons">{controls}</div>
@@ -134,6 +161,21 @@ export function JobActions({
         onConfirm={() => {
           setStopDialogOpen(false);
           void runAction("stop");
+        }}
+      />
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete this job permanently?"
+        description="This removes the job, all attempt history and logs, and its artifact records. Uploaded artifact files will be queued for cleanup. This cannot be undone."
+        confirmLabel="Delete job"
+        cancelLabel="Keep job"
+        confirmVariant="danger"
+        confirmDisabled={busy !== null}
+        cancelDisabled={busy !== null}
+        onConfirm={() => {
+          setDeleteDialogOpen(false);
+          void runAction("delete");
         }}
       />
     </div>

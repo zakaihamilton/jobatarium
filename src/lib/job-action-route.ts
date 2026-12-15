@@ -36,7 +36,7 @@ export async function canActOnJobOwnerOrAdmin(
     ownershipAllowed: boolean;
     isAdmin: boolean;
     adminsMayAct: boolean;
-    action: "restart" | "retry" | "stop";
+    action: "restart" | "retry" | "stop" | "delete";
   },
 ) {
   if (options.ownershipAllowed) return true;

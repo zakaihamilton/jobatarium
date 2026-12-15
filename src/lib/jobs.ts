@@ -385,6 +385,44 @@ export async function restartJob(pool: Pool, organizationId: string, jobId: stri
   });
 }
 
+export async function deleteJob(pool: Pool, organizationId: string, jobId: string) {
+  return inTransaction(pool, async (client) => {
+    const current = await client.query<{ id: string; state: JobState }>(
+      `SELECT id, state FROM jobs WHERE organization_id = $1 AND id = $2 FOR UPDATE`,
+      [organizationId, jobId],
+    );
+    const job = current.rows[0];
+    if (!job || !["succeeded", "failed", "cancelled"].includes(job.state)) return false;
+
+    await client.query(
+      `INSERT INTO artifact_deletion_queue (object_key, multipart_upload_id)
+       SELECT object_key, multipart_upload_id FROM artifacts WHERE job_id = $1
+       ON CONFLICT (object_key) DO NOTHING`,
+      [jobId],
+    );
+    await client.query(
+      `WITH removed AS (
+         DELETE FROM queue_run_job_stats WHERE job_id = $1
+         RETURNING queue_run_id, execution_ms
+       ), totals AS (
+         SELECT queue_run_id, count(*)::int AS completed_count,
+           COALESCE(sum(execution_ms), 0)::bigint AS execution_ms
+         FROM removed GROUP BY queue_run_id
+       )
+       UPDATE queue_runs AS run
+       SET completed_job_count = GREATEST(0, run.completed_job_count - totals.completed_count),
+           total_execution_ms = GREATEST(0, run.total_execution_ms - totals.execution_ms)
+       FROM totals WHERE run.id = totals.queue_run_id`,
+      [jobId],
+    );
+    const removed = await client.query(
+      `DELETE FROM jobs WHERE organization_id = $1 AND id = $2 RETURNING id`,
+      [organizationId, jobId],
+    );
+    return Boolean(removed.rowCount);
+  });
+}
+
 export async function requestJobStop(pool: Pool, organizationId: string, jobId: string) {
   return inTransaction(pool, async (client) => {
     const current = await client.query<JobRow>(
