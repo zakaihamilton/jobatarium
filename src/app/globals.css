@@ -1001,6 +1001,10 @@ h3,
 .worker-control-hint {
   margin: 0;
 }
+.worker-registration {
+  display: grid;
+  gap: 14px;
+}
 .worker-capabilities {
   display: flex;
   flex-wrap: wrap;
