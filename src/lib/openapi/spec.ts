@@ -617,6 +617,63 @@ const SPEC: OpenApiDocument = {
         security: BEARER_SECURITY,
       },
     },
+    "/api/workers/pair": {
+      post: {
+        operationId: "pairWorker",
+        summary: "POST /api/workers/pair",
+        description:
+          "Redeem a five-minute, single-use worker pairing code. The worker CLI calls this endpoint directly to receive its API key.",
+        tags: ["Workers"],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["code"],
+                properties: { code: { type: "string", pattern: "^[A-Za-z0-9_-]{43}$" } },
+                additionalProperties: false,
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Worker paired",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/GenericJsonObject" },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid pairing code",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "401": {
+            description: "Pairing code expired or already used",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "500": {
+            description: "Pairing service error",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+        security: [],
+      },
+    },
     "/api/workers": {
       get: {
         operationId: "getWorkers",
@@ -633,6 +690,8 @@ const SPEC: OpenApiDocument = {
       post: {
         operationId: "postWorkers",
         summary: "POST /api/workers",
+        description:
+          "Register a worker using an organization admin session. The response includes a short-lived pairing code; the worker API key is delivered only through the pairing endpoint.",
         tags: ["Workers"],
         parameters: [
           {
@@ -664,6 +723,8 @@ const SPEC: OpenApiDocument = {
       patch: {
         operationId: "patchWorkersWorkerId",
         summary: "PATCH /api/workers/{workerId}",
+        description:
+          "Rotate a worker key and issue a short-lived pairing code, pause new job claims while preserving in-flight job reporting, or resume claims. Requires an organization admin session and jobatarium:workers:manage.",
         tags: ["Workers"],
         parameters: [
           {

@@ -497,7 +497,8 @@ export async function workerForActor(pool: Pool, actor: JobActor) {
   const result = await pool.query(
     `SELECT id, organization_id AS "organizationId", service_principal_id AS "servicePrincipalId",
       name, status, capabilities, last_seen_at AS "lastSeenAt"
-     FROM workers WHERE organization_id = $1 AND service_principal_id = $2 AND status = 'active'`,
+     FROM workers WHERE organization_id = $1 AND service_principal_id = $2
+       AND status IN ('active', 'paused')`,
     [actor.organizationId, actor.servicePrincipalId],
   );
   return result.rows[0] ?? null;
@@ -561,6 +562,20 @@ export async function claimJob(
         ],
       );
     }
+    const workerStatus = await client.query<{ status: string }>(
+      `SELECT status FROM workers WHERE id = $1 AND organization_id = $2 FOR UPDATE`,
+      [workerId, actor.organizationId],
+    );
+    if (workerStatus.rows[0]?.status !== "active") {
+      if (workerStatus.rows[0]) {
+        await client.query(
+          `UPDATE workers SET last_seen_at = now(), updated_at = now() WHERE id = $1`,
+          [workerId],
+        );
+      }
+      return null;
+    }
+
     const selected = await client.query<{ id: string; queueRunId: string | null }>(
       `SELECT j.id, j.queue_run_id AS "queueRunId"
        FROM jobs j JOIN workers w ON w.id = $2 AND w.organization_id = j.organization_id
@@ -787,8 +802,7 @@ export async function createWorker(
   const result = await pool.query(
     `INSERT INTO workers (organization_id, service_principal_id, api_key_id, name, capabilities)
      VALUES ($1, $2, $3, $4, $5::jsonb)
-     RETURNING id, organization_id AS "organizationId", service_principal_id AS "servicePrincipalId",
-       api_key_id AS "apiKeyId", name, status, capabilities, last_seen_at AS "lastSeenAt", created_at AS "createdAt"`,
+     RETURNING id, name, status, capabilities, last_seen_at AS "lastSeenAt", created_at AS "createdAt"`,
     [
       input.organizationId,
       input.servicePrincipalId,
@@ -809,23 +823,36 @@ export async function listWorkers(pool: Pool, organizationId: string) {
   return result.rows;
 }
 
-export async function updateWorkerCredential(
+export async function setWorkerStatus(
   pool: Pool,
   organizationId: string,
   workerId: string,
-  apiKeyId: string,
+  action: "pause" | "resume",
 ) {
+  const currentStatus = action === "pause" ? "active" : "paused";
+  const nextStatus = action === "pause" ? "paused" : "active";
   const result = await pool.query(
-    `UPDATE workers SET api_key_id = $3, status = 'active', updated_at = now()
-     WHERE organization_id = $1 AND id = $2 RETURNING id`,
-    [organizationId, workerId, apiKeyId],
+    `UPDATE workers SET status = $4, updated_at = now()
+     WHERE organization_id = $1 AND id = $2 AND status = $3
+     RETURNING id, name, status, capabilities, last_seen_at AS "lastSeenAt"`,
+    [organizationId, workerId, currentStatus, nextStatus],
   );
-  return Boolean(result.rowCount);
+  return result.rows[0] ?? null;
 }
 
 export async function disableWorker(pool: Pool, organizationId: string, workerId: string) {
   const result = await pool.query(
-    `UPDATE workers SET status = 'disabled', updated_at = now() WHERE organization_id = $1 AND id = $2 RETURNING service_principal_id AS "servicePrincipalId"`,
+    `WITH worker_to_disable AS (
+       SELECT id, service_principal_id, status AS previous_status
+       FROM workers
+       WHERE organization_id = $1 AND id = $2 AND status IN ('active', 'paused')
+       FOR UPDATE
+     )
+     UPDATE workers AS worker SET status = 'disabled', updated_at = now()
+     FROM worker_to_disable AS previous
+     WHERE worker.id = previous.id
+     RETURNING worker.service_principal_id AS "servicePrincipalId",
+       previous.previous_status AS "previousStatus"`,
     [organizationId, workerId],
   );
   return result.rows[0] ?? null;

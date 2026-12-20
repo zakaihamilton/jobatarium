@@ -8,6 +8,7 @@ playwright-report/
 .env.*
 !.env.example
 jobatarium.worker.json
+jobatarium.worker.template.json
 worker.local.json
 .vercel/
 .local-storage/

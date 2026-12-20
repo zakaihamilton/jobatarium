@@ -34,14 +34,19 @@ export default async function WorkersPage() {
         <Card className="panel-card">
           <div className="panel-heading">
             <div>
-              <h2>Register a worker</h2>
-              <p>Credentials are scoped to this organization and shown once.</p>
+              <h2>{canManageWorkers ? "Register a worker" : "Registered workers"}</h2>
+              <p>
+                {canManageWorkers
+                  ? "Credentials are scoped to this organization. Pairing codes expire after five minutes and work once."
+                  : "View worker status and configured handlers for this organization."}
+              </p>
             </div>
           </div>
           <div className="panel-body">
             <WorkerManager
               organizationId={organization.organizationId}
               initialWorkers={result.rows}
+              canManageWorkers={canManageWorkers}
             />
           </div>
         </Card>
@@ -76,7 +81,7 @@ export default async function WorkersPage() {
             <div className="panel-heading">
               <div>
                 <h2>Run it locally</h2>
-                <p>After saving the worker config.</p>
+                <p>Pair the local worker with its one-time code.</p>
               </div>
             </div>
             <div className="panel-body">
@@ -86,7 +91,12 @@ export default async function WorkersPage() {
                   Clone this repository and run <code>pnpm install</code>.
                 </li>
                 <li>
-                  Save the downloaded file as <code>jobatarium.worker.json</code>.
+                  Download the handler template and save it as{" "}
+                  <code>jobatarium.worker.template.json</code>.
+                </li>
+                <li>
+                  Run <code>pnpm worker pair &lt;PAIRING_CODE&gt;</code>. The CLI redeems the code
+                  directly and creates the private worker config.
                 </li>
                 <li>
                   Run <code>pnpm worker</code> on the machine that owns the local tools.

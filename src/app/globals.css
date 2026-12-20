@@ -994,6 +994,13 @@ h3,
   background: color-mix(in srgb, var(--pf-danger) 12%, transparent);
   color: var(--pf-danger);
 }
+.worker-state.paused {
+  background: color-mix(in srgb, var(--pf-warning) 14%, transparent);
+  color: var(--pf-warning);
+}
+.worker-control-hint {
+  margin: 0;
+}
 .worker-capabilities {
   display: flex;
   flex-wrap: wrap;

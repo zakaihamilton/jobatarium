@@ -11,7 +11,9 @@ export default async function OverviewPage() {
   const [overview, workers] = await Promise.all([
     getQueueOverview(pool, organization.organizationId),
     pool.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM workers WHERE organization_id = $1 AND status = 'active'`,
+      `SELECT count(*)::int AS count FROM workers
+       WHERE organization_id = $1 AND status = 'active'
+         AND last_seen_at > now() - interval '5 minutes'`,
       [organization.organizationId],
     ),
   ]);
@@ -19,7 +21,7 @@ export default async function OverviewPage() {
   return (
     <QueueProgressDashboard
       overview={overview}
-      activeWorkers={workers.rows[0]?.count ?? 0}
+      eligibleWorkers={workers.rows[0]?.count ?? 0}
       serverNow={Date.now()}
     />
   );

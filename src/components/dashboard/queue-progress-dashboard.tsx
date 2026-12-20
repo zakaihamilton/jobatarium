@@ -5,6 +5,7 @@ import { Tooltip } from "panel-frame-ui";
 import { useEffect, useState } from "react";
 import { QueueAutoRefresh } from "@/components/dashboard/queue-auto-refresh";
 import { StatusBadge } from "@/components/jobs/status-badge";
+import { formatDuration } from "@/lib/format-duration";
 import type { QueueOverviewJob } from "@/lib/queue-overview";
 
 type QueueOverview = {
@@ -25,16 +26,6 @@ function SectionInfo({ label, content }: { label: string; content: string }) {
   );
 }
 
-function formatDuration(milliseconds: number) {
-  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainingSeconds = seconds % 60;
-  if (hours) return `${hours}h ${minutes}m`;
-  if (minutes) return `${minutes}m ${remainingSeconds}s`;
-  return `${remainingSeconds}s`;
-}
-
 function elapsed(startedAt: string | null, now: number) {
   return startedAt ? formatDuration(now - Date.parse(startedAt)) : null;
 }
@@ -44,14 +35,14 @@ function estimateRemainingMs({
   queuedJobs,
   runningJobs,
   jobs,
-  activeWorkers,
+  eligibleWorkers,
   now,
 }: {
   averageExecutionMs: number;
   queuedJobs: number;
   runningJobs: number;
   jobs: QueueOverviewJob[];
-  activeWorkers: number;
+  eligibleWorkers: number;
   now: number;
 }) {
   const running = jobs.filter((job) => job.state === "running");
@@ -70,7 +61,7 @@ function estimateRemainingMs({
     unlistedRunningJobs > 0 ? averageExecutionMs : 0,
     ...remainingByJob,
   );
-  return Math.max(longestRunningEstimate, totalRemainingWorkMs / activeWorkers);
+  return Math.max(longestRunningEstimate, totalRemainingWorkMs / eligibleWorkers);
 }
 
 function formatRunStart(startedAt: string) {
@@ -90,11 +81,11 @@ function readProgress(progress: Record<string, unknown> | null) {
 
 export function QueueProgressDashboard({
   overview,
-  activeWorkers,
+  eligibleWorkers,
   serverNow,
 }: {
   overview: QueueOverview;
-  activeWorkers: number;
+  eligibleWorkers: number;
   serverNow: number;
 }) {
   const [now, setNow] = useState(serverNow);
@@ -112,20 +103,20 @@ export function QueueProgressDashboard({
     average === null ? (overview.queueRunId ? "Collecting" : "—") : formatDuration(average);
   const activeJobs = overview.queuedJobs + overview.runningJobs;
   const remainingMs =
-    average !== null && activeWorkers > 0 && activeJobs > 0
+    average !== null && eligibleWorkers > 0 && activeJobs > 0
       ? estimateRemainingMs({
           averageExecutionMs: average,
           queuedJobs: overview.queuedJobs,
           runningJobs: overview.runningJobs,
           jobs: overview.jobs,
-          activeWorkers,
+          eligibleWorkers,
           now: displayNow,
         })
       : null;
   const remainingLabel =
     activeJobs === 0
       ? "—"
-      : activeWorkers === 0
+      : eligibleWorkers === 0
         ? "Waiting"
         : remainingMs === null
           ? "Collecting"
@@ -163,7 +154,7 @@ export function QueueProgressDashboard({
           </span>
           <strong>{overview.runningJobs}</strong>
           <small>
-            {activeWorkers} {activeWorkers === 1 ? "worker" : "workers"} online
+            {eligibleWorkers} {eligibleWorkers === 1 ? "worker" : "workers"} online and eligible
           </small>
         </div>
         <div className="queue-summary-item">
@@ -215,18 +206,18 @@ export function QueueProgressDashboard({
             <span>Time remaining</span>
             <SectionInfo
               label="Time remaining"
-              content="Estimated remaining execution work: queued jobs use this run’s average; running jobs subtract current attempt elapsed time from that average. The work is divided evenly across online workers, with a floor at the longest running job estimate. Similar job durations are assumed; retry delays, worker compatibility, and uneven runtimes can change the actual time."
+              content="Estimated remaining execution work: queued jobs use this run’s average; running jobs subtract current attempt elapsed time from that average. The work is divided evenly across online workers eligible to claim jobs, with a floor at the longest running job estimate. Similar job durations are assumed; retry delays, worker compatibility, pauses, and uneven runtimes can change the actual time."
             />
           </span>
           <strong>{remainingLabel}</strong>
           <small>
             {activeJobs === 0
               ? "No active jobs"
-              : activeWorkers === 0
-                ? "Waiting for a worker to come online"
+              : eligibleWorkers === 0
+                ? "Waiting for an eligible worker to become available"
                 : remainingMs === null
                   ? "A completed job will establish this run’s average"
-                  : `Adjusted for running time · ${activeWorkers} ${activeWorkers === 1 ? "worker" : "workers"} online`}
+                  : `Adjusted for running time · ${eligibleWorkers} ${eligibleWorkers === 1 ? "worker" : "workers"} eligible`}
           </small>
         </div>
         <div className="queue-summary-item">
@@ -347,7 +338,6 @@ export function QueueProgressDashboard({
           </p>
         ) : null}
       </section>
-
     </div>
   );
 }

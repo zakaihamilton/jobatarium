@@ -62,18 +62,28 @@ const mcpHandler = z.object({
     .max(100),
 });
 
-export const workerConfigSchema = base.extend({
-  handlers: z.array(z.discriminatedUnion("kind", [demoHandler, ollamaHandler, mcpHandler])).min(1),
+const handlersSchema = z
+  .array(z.discriminatedUnion("kind", [demoHandler, ollamaHandler, mcpHandler]))
+  .min(1);
+
+export const workerConfigTemplateSchema = base.omit({ token: true }).extend({
+  handlers: handlersSchema,
+});
+export const workerConfigSchema = workerConfigTemplateSchema.extend({
+  token: z.string().min(20).max(4096),
 });
 export type WorkerConfig = z.infer<typeof workerConfigSchema>;
+export type WorkerConfigTemplate = z.infer<typeof workerConfigTemplateSchema>;
 export type ConfiguredHandler = WorkerConfig["handlers"][number];
 
-export async function loadWorkerConfig(path: string): Promise<WorkerConfig> {
+async function loadJson(path: string): Promise<unknown> {
   const content = await readFile(path, "utf8");
-  const parsed: unknown = JSON.parse(content);
-  const config = workerConfigSchema.parse(parsed);
+  return JSON.parse(content) as unknown;
+}
+
+function validateUniqueHandlers(handlers: WorkerConfig["handlers"]) {
   const seen = new Set<string>();
-  for (const handler of config.handlers) {
+  for (const handler of handlers) {
     const names =
       handler.kind === "mcp" ? handler.tools.map((item) => item.handler) : [handler.handler];
     for (const name of names) {
@@ -81,5 +91,16 @@ export async function loadWorkerConfig(path: string): Promise<WorkerConfig> {
       seen.add(name);
     }
   }
+}
+
+export async function loadWorkerConfig(path: string): Promise<WorkerConfig> {
+  const config = workerConfigSchema.parse(await loadJson(path));
+  validateUniqueHandlers(config.handlers);
+  return config;
+}
+
+export async function loadWorkerConfigTemplate(path: string): Promise<WorkerConfigTemplate> {
+  const config = workerConfigTemplateSchema.parse(await loadJson(path));
+  validateUniqueHandlers(config.handlers);
   return config;
 }

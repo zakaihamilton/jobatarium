@@ -26,14 +26,15 @@ const pools = new Map<"runtime" | "migration", ConnectionHandle>();
 const pending = new Map<"runtime" | "migration", Promise<ConnectionHandle>>();
 
 async function getOidcToken(): Promise<string> {
-  const fromEnvironment = process.env.VERCEL_OIDC_TOKEN?.trim();
-  if (fromEnvironment) return fromEnvironment;
   try {
+    // On Vercel, this request-scoped token is fresher than the build-time env token.
     const fromRequest = (await headers()).get("x-vercel-oidc-token")?.trim();
     if (fromRequest) return fromRequest;
   } catch {
     // Migration scripts use the Vercel token pulled into the environment.
   }
+  const fromEnvironment = process.env.VERCEL_OIDC_TOKEN?.trim();
+  if (fromEnvironment) return fromEnvironment;
   throw new Error("A Vercel OIDC token is required to reach Nanogres.");
 }
 

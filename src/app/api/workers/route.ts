@@ -4,6 +4,7 @@ import { apiError, isJsonObject, NO_STORE_HEADERS, readJsonObject } from "@/lib/
 import { createWorker, listWorkers } from "@/lib/jobs";
 import { authorizeRequest, consumerRequest } from "@/lib/perminister";
 import { authorizeOrganizationRequest, isResponse, resolveOrganizationId } from "@/lib/route-auth";
+import { createWorkerPairingCode } from "@/lib/worker-pairing";
 
 export const runtime = "nodejs";
 
@@ -80,10 +81,13 @@ export async function POST(request: Request) {
       name,
       capabilities: capabilities as string[],
     });
-    return Response.json(
-      { worker, token: keyValue.token, key: keyValue.key },
-      { status: 201, headers: NO_STORE_HEADERS },
+    const pairingCode = await createWorkerPairingCode(
+      pool,
+      organizationId,
+      worker.id,
+      keyValue.token,
     );
+    return Response.json({ worker, pairingCode }, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Could not register worker.", 502);
   }

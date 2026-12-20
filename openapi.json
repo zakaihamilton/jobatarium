@@ -46,7 +46,12 @@
     "schemas": {
       "ErrorResponse": {
         "type": "object",
-        "required": ["type", "title", "status", "retryable"],
+        "required": [
+          "type",
+          "title",
+          "status",
+          "retryable"
+        ],
         "properties": {
           "type": {
             "type": "string",
@@ -93,7 +98,9 @@
       "post": {
         "operationId": "postArtifacts",
         "summary": "POST /api/artifacts",
-        "tags": ["Artifacts"],
+        "tags": [
+          "Artifacts"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -145,7 +152,9 @@
       "post": {
         "operationId": "postArtifactsArtifactIdComplete",
         "summary": "POST /api/artifacts/{artifactId}/complete",
-        "tags": ["Artifacts"],
+        "tags": [
+          "Artifacts"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -205,7 +214,9 @@
       "get": {
         "operationId": "getArtifactsArtifactIdDownload",
         "summary": "GET /api/artifacts/{artifactId}/download",
-        "tags": ["Artifacts"],
+        "tags": [
+          "Artifacts"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -252,7 +263,9 @@
       "post": {
         "operationId": "postArtifactsArtifactIdParts",
         "summary": "POST /api/artifacts/{artifactId}/parts",
-        "tags": ["Artifacts"],
+        "tags": [
+          "Artifacts"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -312,7 +325,9 @@
       "post": {
         "operationId": "postAuthLogout",
         "summary": "POST /api/auth/logout",
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -364,7 +379,9 @@
       "get": {
         "operationId": "getAuthPerministerStart",
         "summary": "GET /api/auth/perminister/start",
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -403,7 +420,9 @@
       "get": {
         "operationId": "getAuthSession",
         "summary": "GET /api/auth/session",
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -442,7 +461,9 @@
       "get": {
         "operationId": "getCronRetention",
         "summary": "GET /api/cron/retention",
-        "tags": ["Cron"],
+        "tags": [
+          "Cron"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -479,7 +500,9 @@
       "post": {
         "operationId": "postCronRetention",
         "summary": "POST /api/cron/retention",
-        "tags": ["Cron"],
+        "tags": [
+          "Cron"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -531,7 +554,9 @@
       "get": {
         "operationId": "getHealthLive",
         "summary": "GET /api/health/live",
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -565,7 +590,9 @@
       "get": {
         "operationId": "getHealthReady",
         "summary": "GET /api/health/ready",
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -599,7 +626,9 @@
       "get": {
         "operationId": "getJobs",
         "summary": "GET /api/jobs",
-        "tags": ["Jobs"],
+        "tags": [
+          "Jobs"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -636,7 +665,9 @@
       "post": {
         "operationId": "postJobs",
         "summary": "POST /api/jobs",
-        "tags": ["Jobs"],
+        "tags": [
+          "Jobs"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -689,7 +720,9 @@
         "operationId": "postMcp",
         "summary": "MCP Streamable HTTP endpoint",
         "description": "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers, submit_job, and get_job. The organization-scoped producer key requires jobatarium:jobs:submit.",
-        "tags": ["MCP"],
+        "tags": [
+          "MCP"
+        ],
         "parameters": [
           {
             "name": "organizationId",
@@ -783,7 +816,9 @@
       "get": {
         "operationId": "getJobsJobId",
         "summary": "GET /api/jobs/{jobId}",
-        "tags": ["Jobs"],
+        "tags": [
+          "Jobs"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -830,7 +865,9 @@
       "post": {
         "operationId": "postJobsJobIdRetry",
         "summary": "POST /api/jobs/{jobId}/retry",
-        "tags": ["Jobs"],
+        "tags": [
+          "Jobs"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -890,7 +927,9 @@
       "get": {
         "operationId": "getOpenapijson",
         "summary": "GET /api/openapi.json",
-        "tags": ["System"],
+        "tags": [
+          "System"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -924,7 +963,9 @@
       "post": {
         "operationId": "postOrganizationsSelect",
         "summary": "POST /api/organizations/select",
-        "tags": ["Organizations"],
+        "tags": [
+          "Organizations"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -976,7 +1017,9 @@
       "post": {
         "operationId": "postProducerkeys",
         "summary": "POST /api/producer-keys",
-        "tags": ["Producer Keys"],
+        "tags": [
+          "Producer Keys"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1028,7 +1071,9 @@
       "get": {
         "operationId": "getSettings",
         "summary": "GET /api/settings",
-        "tags": ["Settings"],
+        "tags": [
+          "Settings"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1065,7 +1110,9 @@
       "patch": {
         "operationId": "patchSettings",
         "summary": "PATCH /api/settings",
-        "tags": ["Settings"],
+        "tags": [
+          "Settings"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1117,7 +1164,9 @@
       "post": {
         "operationId": "postWorkerHeartbeat",
         "summary": "POST /api/worker/heartbeat",
-        "tags": ["Worker"],
+        "tags": [
+          "Worker"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1169,7 +1218,9 @@
       "post": {
         "operationId": "postWorkerJobsClaim",
         "summary": "POST /api/worker/jobs/claim",
-        "tags": ["Worker"],
+        "tags": [
+          "Worker"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1221,7 +1272,9 @@
       "post": {
         "operationId": "postWorkerJobsJobIdComplete",
         "summary": "POST /api/worker/jobs/{jobId}/complete",
-        "tags": ["Worker"],
+        "tags": [
+          "Worker"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1281,7 +1334,9 @@
       "post": {
         "operationId": "postWorkerJobsJobIdFail",
         "summary": "POST /api/worker/jobs/{jobId}/fail",
-        "tags": ["Worker"],
+        "tags": [
+          "Worker"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1341,7 +1396,9 @@
       "post": {
         "operationId": "postWorkerJobsJobIdHeartbeat",
         "summary": "POST /api/worker/jobs/{jobId}/heartbeat",
-        "tags": ["Worker"],
+        "tags": [
+          "Worker"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1397,11 +1454,86 @@
         ]
       }
     },
+    "/api/workers/pair": {
+      "post": {
+        "operationId": "pairWorker",
+        "summary": "POST /api/workers/pair",
+        "description": "Redeem a five-minute, single-use worker pairing code. The worker CLI calls this endpoint directly to receive its API key.",
+        "tags": [
+          "Workers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Worker paired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericJsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pairing code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Pairing code expired or already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Pairing service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/workers": {
       "get": {
         "operationId": "getWorkers",
         "summary": "GET /api/workers",
-        "tags": ["Workers"],
+        "tags": [
+          "Workers"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1438,7 +1570,10 @@
       "post": {
         "operationId": "postWorkers",
         "summary": "POST /api/workers",
-        "tags": ["Workers"],
+        "description": "Register a worker using an organization admin session. The response includes a short-lived pairing code; the worker API key is delivered only through the pairing endpoint.",
+        "tags": [
+          "Workers"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1490,7 +1625,9 @@
       "delete": {
         "operationId": "deleteWorkersWorkerId",
         "summary": "DELETE /api/workers/{workerId}",
-        "tags": ["Workers"],
+        "tags": [
+          "Workers"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"
@@ -1535,7 +1672,10 @@
       "patch": {
         "operationId": "patchWorkersWorkerId",
         "summary": "PATCH /api/workers/{workerId}",
-        "tags": ["Workers"],
+        "description": "Rotate a worker key and issue a short-lived pairing code, pause new job claims while preserving in-flight job reporting, or resume claims. Requires an organization admin session and jobatarium:workers:manage.",
+        "tags": [
+          "Workers"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/XTraceId"

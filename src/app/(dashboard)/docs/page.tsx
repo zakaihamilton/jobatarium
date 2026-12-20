@@ -47,7 +47,10 @@ export default async function ApiGuidePage() {
         <div className="panel-body">
           <ol className="steps-list">
             <li>Run Stepper as a worker with the handlers you want Jobatarium to execute.</li>
-            <li>On the Workers page, create an MCP key and keep the downloaded token private.</li>
+            <li>
+              On the Workers page, create an MCP producer key to authorize Claude. Pair the Stepper
+              worker with its one-time code from the machine that runs it.
+            </li>
             <li>
               Set the MCP server URL to{" "}
               <code>{`{JOBATARIUM_API_URL}/api/mcp?organizationId={JOBATARIUM_ORGANIZATION_ID}`}</code>
@@ -102,6 +105,16 @@ export default async function ApiGuidePage() {
                 <code>POST /api/worker/jobs/claim</code>
               </dt>
               <dd>Claim the next compatible job with a renewable lease.</dd>
+              <dt>
+                <code>POST /api/workers/pair</code>
+              </dt>
+              <dd>Redeem a one-use pairing code from the worker CLI and receive its API key.</dd>
+              <dt>
+                <code>PATCH /api/workers/:workerId</code>
+              </dt>
+              <dd>
+                Admin action: pause or resume claims, or rotate a key and issue a pairing code.
+              </dd>
               <dt>
                 <code>POST /api/worker/jobs/:jobId/heartbeat</code>
               </dt>

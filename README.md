@@ -74,12 +74,15 @@ Configure bucket CORS to allow your dashboard origin, `PUT` requests, and the he
 
 ## Local worker
 
-Register a worker from **Workers**. The dashboard provisions an organization-scoped Perminister integration key and downloads `jobatarium.worker.json`. The key is shown once; store the config on the machine that will execute jobs and keep it out of source control.
+Register a worker from **Workers**. The dashboard provisions an organization-scoped Perminister integration key, downloads a credential-free `jobatarium.worker.template.json`, and shows a short-lived pairing code. Redeem the code on the worker machine; the CLI receives the key directly from Jobatarium and saves it in a private local config file. Pairing codes expire after five minutes and can be used once.
 
 ```sh
 pnpm install
+pnpm worker pair <PAIRING_CODE>
 pnpm worker
 ```
+
+Keep the template private if it contains local tool settings. The paired `jobatarium.worker.json` is written with owner-only permissions and is ignored by Git.
 
 The default worker configuration runs `demo.echo`. Its `handlers` array is the local execution allowlist:
 
@@ -108,7 +111,7 @@ Ollama is restricted to a loopback URL and configured model names. MCP uses stdi
 
 MCP handlers can upload output files by returning `structuredContent.artifacts` entries with a `path` inside one of the configured `outputRoots`. Relative roots resolve from the MCP handler's `cwd` (or the worker's current directory when `cwd` is omitted). Output files must be regular files from 1 byte through 1 GiB; symlinks that resolve outside the configured root are rejected.
 
-Rotate a worker credential from the dashboard when it needs replacement. Disabling a worker disables its Perminister integration and stops it claiming jobs.
+From **Workers**, pause a worker to stop it claiming new jobs while allowing already-running jobs to finish and report results. It stays connected and resumes claims without a restart. Rotate a worker credential from the dashboard, then redeem the new one-time pairing code on the worker machine and restart it. The CLI atomically replaces the local config. Disabling a worker disables its Perminister integration and revokes access.
 
 ## MCP job submission
 
