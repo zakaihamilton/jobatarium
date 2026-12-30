@@ -1,0 +1,16 @@
+[
+  {
+    "name": "ui-preview-kit",
+    "file": "ui-preview-kit-ui-preview.4.tgz",
+    "sha256": "f3c7fcdaaec83a119be65899bc9700e5c72d5e609a6d7850639f48897dae6553",
+    "sourceCommit": "b07d8fc27ad2abd61fe986a011880caa39d1892f",
+    "sourceDirty": false
+  },
+  {
+    "name": "repnix",
+    "file": "repnix-ui-preview.4.tgz",
+    "sha256": "2091995f38a7ee7a0e4deac9da442a299c46b9cba677aaead58c095ac24e42a5",
+    "sourceCommit": "80f5504fb88d12a1fc86c0f1522ab2c2ecd7e633",
+    "sourceDirty": false
+  }
+]
