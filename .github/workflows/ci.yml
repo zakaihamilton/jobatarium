@@ -27,6 +27,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm test:ui:layout
       - run: pnpm build
       - run: pnpm health
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}

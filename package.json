@@ -17,6 +17,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
+    "test:ui:layout": "node --test tests/visual/metric-borders.mjs",
     "test:watch": "vitest",
     "worker": "tsx src/worker/cli.ts",
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
