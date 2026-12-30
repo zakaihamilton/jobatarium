@@ -10,6 +10,9 @@ for (const screen of ["overview", "jobs", "detail", "workers"]) {
       testInfo.project.use.colorScheme ?? "light",
     );
     await page.evaluate(() => document.fonts.ready);
+    if (screen === "workers") {
+      await expect(page.getByRole("heading", { name: "Registered workers" })).toBeVisible();
+    }
     await expect(page).toHaveScreenshot(`${screen}.png`, {
       animations: "disabled",
       fullPage: true,

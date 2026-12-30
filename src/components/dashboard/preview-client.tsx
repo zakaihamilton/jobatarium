@@ -74,6 +74,13 @@ const sampleJobs = [
   },
 ] as const;
 
+const sampleWorkers = [
+  { name: "studio-mac-mini", status: "active", capabilities: ["ollama.generate", "ollama.embed"] },
+  { name: "home-server", status: "active", capabilities: ["demo.echo", "mcp.notes.search"] },
+  { name: "gpu-workstation", status: "active", capabilities: ["whisper.transcribe"] },
+  { name: "pdf-worker", status: "paused", capabilities: ["pdf.extract"] },
+] as const;
+
 type PreviewStatusFilter = "all" | "running" | "queued" | "succeeded" | "failed";
 
 const filterTabs: Array<{
@@ -375,6 +382,48 @@ export function PreviewClient({ initialScreen = "overview" }: { initialScreen?: 
                 </div>
               </div>
             </>
+          ) : screen === "workers" ? (
+            <div className="page-stack">
+              <div className="page-header-row">
+                <PageHeader
+                  eyebrow={fixture.eyebrow}
+                  title={fixture.title}
+                  description="Local machines registered with this organization and the handlers they can run."
+                />
+              </div>
+              <Card className="panel-card">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Registered workers</h2>
+                    <p>{sampleWorkers.length} workers in this organization.</p>
+                  </div>
+                </div>
+                <div className="panel-body worker-manager">
+                  <p className="form-hint worker-control-hint">
+                    Pause stops new claims while existing jobs finish. The worker resumes without a
+                    restart; disable revokes its access.
+                  </p>
+                  <div className="worker-card-list">
+                    {sampleWorkers.map((worker) => (
+                      <article className="worker-row" key={worker.name}>
+                        <div className="worker-row-main">
+                          <div className="worker-title">
+                            <strong>{worker.name}</strong>
+                            <span className={`worker-state ${worker.status}`}>{worker.status}</span>
+                          </div>
+                          <div className="worker-capabilities">
+                            {worker.capabilities.map((capability) => (
+                              <code key={capability}>{capability}</code>
+                            ))}
+                          </div>
+                          <small className="muted">Last seen Nov 30, 2026, 3:01 PM</small>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            </div>
           ) : (
             <section className="workbench" aria-label={`${fixture.title} workbench`}>
               <header className="workbench-header">

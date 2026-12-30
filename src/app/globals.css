@@ -988,7 +988,7 @@ h3,
   border-radius: 999px;
   padding: 3px 7px;
   background: var(--pf-accent-soft);
-  color: var(--pf-accent);
+  color: light-dark(#a13f19, #f0834d);
   font-size: 9px;
   font-weight: 650;
   text-transform: uppercase;

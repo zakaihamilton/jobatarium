@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/visual",
   testMatch: "**/*.pw.ts",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
+  updateSnapshots: "none",
+  workers: 1,
   use: { baseURL: "http://127.0.0.1:3310" },
   projects: [
     {
