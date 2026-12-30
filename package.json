@@ -28,8 +28,7 @@
     "health:duplication": "jscpd src",
     "health:monorepo": "syncpack lint",
     "health:coverage": "c8 --all --reporter=text pnpm run test",
-    "health:ui": "ui-preview check --format json",
-    "vendor:ui-preview": "node scripts/vendor-ui-preview.mjs"
+    "health:ui": "ui-preview check --format json"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1146.0",
@@ -43,7 +42,7 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "ssh2": "1.17.0",
-    "ui-preview-kit": "file:vendor/ui-preview-kit-ui-preview.4.tgz",
+    "ui-preview-kit": "0.2.0",
     "ws": "8.22.0",
     "zod": "^4.6.7"
   },
@@ -61,7 +60,7 @@
     "jscpd": "^5.4.3",
     "jsdom": "^26.1.0",
     "knip": "^6.44.1",
-    "repnix": "file:vendor/repnix-ui-preview.4.tgz",
+    "repnix": "1.4.0",
     "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0",
     "syncpack": "^15.5.0",
