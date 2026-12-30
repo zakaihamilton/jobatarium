@@ -85,11 +85,12 @@ const SPEC: OpenApiDocument = {
         in: "header",
         required: false,
         description:
-          "Optional caller-supplied key to safely retry mutating requests without duplicating side effects.",
+          "Optional key for job submission retries. Reusing a key within an organization returns the existing job.",
         schema: {
           type: "string",
           minLength: 1,
-          maxLength: 255,
+          maxLength: 128,
+          pattern: "^[A-Za-z0-9._:-]+$",
         },
       },
     },
@@ -148,9 +149,6 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -167,9 +165,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("artifactId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -201,9 +196,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("artifactId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -218,9 +210,6 @@ const SPEC: OpenApiDocument = {
         parameters: [
           {
             $ref: "#/components/parameters/XTraceId",
-          },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
         responses: STANDARD_JSON_RESPONSES,
@@ -276,9 +265,6 @@ const SPEC: OpenApiDocument = {
         parameters: [
           {
             $ref: "#/components/parameters/XTraceId",
-          },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
         responses: STANDARD_JSON_RESPONSES,
@@ -347,7 +333,7 @@ const SPEC: OpenApiDocument = {
         operationId: "postMcp",
         summary: "MCP Streamable HTTP endpoint",
         description:
-          "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers, submit_job, and get_job. The organization-scoped producer key requires jobatarium:jobs:submit.",
+          "JSON-RPC endpoint for MCP clients. Accepts a single message or a batch. Supports initialize, tools/list, ping, and tools/call for list_handlers, submit_job, and get_job. The organization-scoped producer key requires jobatarium:jobs:submit. The submit_job tool accepts an optional idempotencyKey in its arguments.",
         tags: ["MCP"],
         parameters: [
           {
@@ -436,9 +422,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("jobId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -467,9 +450,6 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -484,9 +464,6 @@ const SPEC: OpenApiDocument = {
         parameters: [
           {
             $ref: "#/components/parameters/XTraceId",
-          },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
         responses: STANDARD_JSON_RESPONSES,
@@ -515,9 +492,6 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -533,9 +507,6 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -550,9 +521,6 @@ const SPEC: OpenApiDocument = {
         parameters: [
           {
             $ref: "#/components/parameters/XTraceId",
-          },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
           },
         ],
         responses: STANDARD_JSON_RESPONSES,
@@ -570,9 +538,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("jobId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -589,9 +554,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("jobId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -608,9 +570,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("jobId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -697,9 +656,6 @@ const SPEC: OpenApiDocument = {
           {
             $ref: "#/components/parameters/XTraceId",
           },
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,
@@ -731,9 +687,6 @@ const SPEC: OpenApiDocument = {
             $ref: "#/components/parameters/XTraceId",
           },
           pathParameter("workerId"),
-          {
-            $ref: "#/components/parameters/IdempotencyKey",
-          },
         ],
         responses: STANDARD_JSON_RESPONSES,
         requestBody: OPTIONAL_JSON_REQUEST_BODY,

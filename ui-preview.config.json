@@ -30,7 +30,7 @@
         {
           "selector": ".queue-dashboard-eyebrow",
           "styles": {
-            "color": "var(--pf-accent)"
+            "color": "light-dark(#a13f19, #f0834d)"
           }
         }
       ]
