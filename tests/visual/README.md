@@ -15,18 +15,10 @@ package.json to enable RepNix's visual regression provider. The UI design audit 
 through `pnpm health` without screenshot baselines. Screenshot baselines are never updated by
 that audit.
 
-## Package snapshots
+## Published packages
 
-CI installs the integrity-locked tarballs in `vendor/` without sibling checkouts.
-The snapshots contain the current pilot changes. Once releases are available, replace
-the file dependencies with published versions and refresh the lockfile.
-
-To refresh a snapshot before release, install dependencies in the sibling source
-repositories, then run `pnpm vendor:ui-preview <new-snapshot-number>`.
-The script builds and packs both projects and records their source revisions and
-SHA-256 hashes in `vendor/manifest.json`. Run `pnpm install --no-frozen-lockfile`,
-review the changes and remove superseded tarballs. The manifest marks snapshots
-built from uncommitted source changes as dirty.
+CI installs the pinned `ui-preview-kit` and `repnix` releases from npm using the
+lockfile. Update the dependencies and lockfile together when adopting new releases.
 
 The design audit compares `ui-preview.baseline.json` on every run. To review an
 intentional design change, run `pnpm exec ui-preview record --write`, inspect the
