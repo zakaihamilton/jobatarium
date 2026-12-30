@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "severityThreshold": "error",
-  "execution": { "jobs": 2, "timeoutSeconds": 300 },
+  "execution": { "jobs": 1, "timeoutSeconds": 300 },
   "categories": {
     "types": { "mode": "required" },
     "lint": { "mode": "required" },
