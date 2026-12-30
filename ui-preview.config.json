@@ -14,6 +14,7 @@
     "timeoutMs": 120000
   },
   "waitForThemeAttribute": true,
+  "screenshots": true,
   "screens": [
     {
       "name": "overview",
