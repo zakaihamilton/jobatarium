@@ -1567,8 +1567,11 @@ h3,
   .preview-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .preview-metric:nth-child(3n + 1) {
+  .preview-metric:nth-child(n) {
     border-left: 0;
+  }
+  .preview-metric:not(:nth-child(3n + 1)) {
+    border-left: 1px solid var(--pf-border);
   }
   .preview-metric:nth-child(n + 4) {
     border-top: 1px solid var(--pf-border);
@@ -1581,8 +1584,11 @@ h3,
   .preview-metrics {
     grid-template-columns: 1fr 1fr;
   }
-  .preview-metric:nth-child(odd) {
+  .preview-metric:nth-child(n) {
     border-left: 0;
+  }
+  .preview-metric:nth-child(even) {
+    border-left: 1px solid var(--pf-border);
   }
   .preview-metric:nth-child(n + 3) {
     border-top: 1px solid var(--pf-border);
