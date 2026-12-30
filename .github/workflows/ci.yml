@@ -10,6 +10,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -23,12 +24,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - id: browser
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm test:ui:layout
       - run: pnpm build
+      - name: Generate initial visual references
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
+        run: pnpm exec playwright test --update-snapshots=all
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
+        with:
+          name: visual-reference-screenshots
+          path: tests/visual/__screenshots__/
+          if-no-files-found: error
       - run: pnpm health
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
       - name: Diagnose UI audit failures
