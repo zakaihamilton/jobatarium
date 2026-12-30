@@ -66,7 +66,7 @@ const handlersSchema = z
   .array(z.discriminatedUnion("kind", [demoHandler, ollamaHandler, mcpHandler]))
   .min(1);
 
-export const workerConfigTemplateSchema = base.omit({ token: true }).extend({
+const workerConfigTemplateSchema = base.omit({ token: true }).extend({
   handlers: handlersSchema,
 });
 export const workerConfigSchema = workerConfigTemplateSchema.extend({

@@ -12,6 +12,7 @@
     "visual-regression": { "mode": "optional" },
     "interactions": { "mode": "optional" },
     "styles": { "mode": "required" },
+    "ui-design": { "mode": "required" },
     "accessibility": { "mode": "optional" }
   }
 }
