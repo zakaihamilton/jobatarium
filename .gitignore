@@ -17,3 +17,5 @@ worker.local.json
 .DS_Store
 drizzle/meta/
 .repnix/
+
+.ui-preview/

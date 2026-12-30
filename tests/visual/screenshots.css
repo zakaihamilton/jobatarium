@@ -1,0 +1,4 @@
+nextjs-portal {
+  /* biome-ignore lint/complexity/noImportantStyles: Hide the Next.js development indicator in screenshots. */
+  display: none !important;
+}

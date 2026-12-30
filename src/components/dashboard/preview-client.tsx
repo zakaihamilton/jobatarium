@@ -161,8 +161,8 @@ const overviewMetricHelp: Record<string, string> = {
     "A run starts when a job enters a fully idle queue. The execution average resets when a new run starts.",
 };
 
-export function PreviewClient() {
-  const [screen, setScreen] = useState("overview");
+export function PreviewClient({ initialScreen = "overview" }: { initialScreen?: string }) {
+  const [screen, setScreen] = useState(initialScreen);
   const [jobState, setJobState] = useState("running");
   const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<PreviewStatusFilter>("all");
@@ -235,7 +235,7 @@ export function PreviewClient() {
           </div>
         }
       >
-        <main className="preview-content">
+        <main className="preview-content" data-preview-screen={screen}>
           {screen === "detail" ? (
             <>
               <div className="page-header-row preview-detail-header">

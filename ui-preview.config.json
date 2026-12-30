@@ -1,0 +1,160 @@
+{
+  "baseURL": "http://127.0.0.1:3310",
+  "server": {
+    "command": [
+      "node",
+      "node_modules/next/dist/bin/next",
+      "dev",
+      "--webpack",
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      "3310"
+    ],
+    "timeoutMs": 120000
+  },
+  "waitForThemeAttribute": true,
+  "screens": [
+    {
+      "name": "overview",
+      "path": "/ui-preview?screen=overview",
+      "readySelector": "main[data-preview-screen='overview']",
+      "rules": [
+        {
+          "selector": ".preview-metric",
+          "styles": {
+            "padding-top": "16px",
+            "padding-bottom": "16px"
+          }
+        },
+        {
+          "selector": ".queue-dashboard-eyebrow",
+          "styles": {
+            "color": "light-dark(#a13f19, #f0834d)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "path": "/ui-preview?screen=jobs",
+      "readySelector": "main[data-preview-screen='jobs']"
+    },
+    {
+      "name": "detail",
+      "path": "/ui-preview?screen=detail",
+      "readySelector": "main[data-preview-screen='detail']",
+      "rules": [
+        {
+          "selector": ".preview-metric",
+          "styles": {
+            "padding-top": "16px",
+            "padding-bottom": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "workers",
+      "path": "/ui-preview?screen=workers",
+      "readySelector": "main[data-preview-screen='workers']"
+    },
+    {
+      "name": "preview-menu",
+      "path": "/ui-preview?screen=overview",
+      "readySelector": "main[data-preview-screen='overview']",
+      "actions": [
+        {
+          "type": "click",
+          "selector": ".ui-preview-dropdown__trigger"
+        }
+      ],
+      "afterActionsSelector": ".ui-preview-dropdown[open]"
+    },
+    {
+      "name": "stop-dialog",
+      "path": "/ui-preview?screen=detail",
+      "readySelector": "main[data-preview-screen='detail']",
+      "actions": [
+        {
+          "type": "click",
+          "selector": ".job-action-stop button"
+        }
+      ],
+      "afterActionsSelector": "[role=\"alertdialog\"]"
+    }
+  ],
+  "viewports": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "colorScheme": "light"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "colorScheme": "dark"
+    },
+    {
+      "name": "mobile-light",
+      "width": 390,
+      "height": 844,
+      "colorScheme": "light"
+    },
+    {
+      "name": "mobile-dark",
+      "width": 390,
+      "height": 844,
+      "colorScheme": "dark"
+    }
+  ],
+  "checks": {
+    "overflow": "error",
+    "contrast": "warning",
+    "clipping": "warning"
+  },
+  "rules": [
+    {
+      "selector": ".preview-content",
+      "styles": {
+        "row-gap": "18px"
+      }
+    },
+    {
+      "selector": ".ui-preview-toolbar__title",
+      "styles": {
+        "font-size": "13px",
+        "font-weight": "700"
+      }
+    }
+  ],
+  "clippingSelectors": [
+    ".preview-metric strong",
+    ".preview-metric-label small",
+    ".preview-metric > small"
+  ],
+  "design": {
+    "selectors": [
+      ".preview-content",
+      ".workbench-header",
+      ".workbench-title-group h1",
+      ".preview-metric",
+      ".preview-metric strong",
+      ".preview-metric small",
+      ".queue-preview-card",
+      ".queue-preview-card h2",
+      ".queue-preview-card p",
+      ".data-table th",
+      ".data-table td",
+      ".panel-heading h2",
+      ".panel-heading p",
+      ".panel-body",
+      ".worker-log-item p",
+      ".detail-list dt",
+      ".detail-list dd",
+      ".telemetry-item"
+    ]
+  }
+}

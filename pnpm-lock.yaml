@@ -205,8 +205,8 @@ importers:
         specifier: 1.17.0
         version: 1.17.0
       ui-preview-kit:
-        specifier: ^0.1.3
-        version: 0.1.3(react@19.3.1)
+        specifier: file:vendor/ui-preview-kit-ui-preview.4.tgz
+        version: file:vendor/ui-preview-kit-ui-preview.4.tgz(react@19.3.1)
       ws:
         specifier: 8.22.0
         version: 8.22.0
@@ -254,8 +254,8 @@ importers:
         specifier: ^6.44.1
         version: 6.49.0(@clack/prompts@1.9.0)
       repnix:
-        specifier: 1.3.1
-        version: 1.3.1(@types/react@19.3.3)
+        specifier: file:vendor/repnix-ui-preview.4.tgz
+        version: file:vendor/repnix-ui-preview.4.tgz(@types/react@19.3.3)
       stylelint:
         specifier: ^17.16.0
         version: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
@@ -2794,8 +2794,9 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  repnix@1.3.1:
-    resolution: {integrity: sha512-m1vdrOGpoI3i0ZXZv7w9h8fBzoh4ZPnL5Jz8T5XhMoGa2sGgZaGZRf6IabWGHKBy14cJ18R48ABVRX4wJguP3w==}
+  repnix@file:vendor/repnix-ui-preview.4.tgz:
+    resolution: {integrity: sha512-SstTYbVbQJVNdFgKrQLMaxmMB4lb7cZ+8Hm1Z/CE20PXydUzYumEOvpCLXoM1PKzhAaMXicpKSdzL2Sn51Z+Lw==, tarball: file:vendor/repnix-ui-preview.4.tgz}
+    version: 1.3.1
     engines: {node: '>=22.23.4 <23 || >=24.22.1 <25'}
     hasBin: true
 
@@ -3104,8 +3105,9 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  ui-preview-kit@0.1.3:
-    resolution: {integrity: sha512-N1iy4AwcUKeUg4gK5HYgpKVryDK7N10GL8BWi/FBA15WVgzzeDUwOCB2m26n9wQlmrAg/qcKdKH3rXcm/q0nqg==}
+  ui-preview-kit@file:vendor/ui-preview-kit-ui-preview.4.tgz:
+    resolution: {integrity: sha512-7bE790s0MAsn12p60WVMk/QeMa17dU9iGiebj4nRjIzr7yZ97rs+tJ3GUZ1aIdarasxdsEwVBedB70QwlIun4w==, tarball: file:vendor/ui-preview-kit-ui-preview.4.tgz}
+    version: 0.2.0
     hasBin: true
     peerDependencies:
       react: '>=19.0.0 <20'
@@ -5365,7 +5367,7 @@ snapshots:
 
   react@19.3.1: {}
 
-  repnix@1.3.1(@types/react@19.3.3):
+  repnix@file:vendor/repnix-ui-preview.4.tgz(@types/react@19.3.3):
     dependencies:
       '@clack/prompts': 1.9.0
       commander: 14.0.3
@@ -5715,7 +5717,7 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  ui-preview-kit@0.1.3(react@19.3.1):
+  ui-preview-kit@file:vendor/ui-preview-kit-ui-preview.4.tgz(react@19.3.1):
     dependencies:
       react: 19.3.1
 
