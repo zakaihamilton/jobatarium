@@ -31,6 +31,11 @@ jobs:
       - run: pnpm build
       - run: pnpm health
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+      - name: Diagnose UI audit failures
+        if: ${{ failure() && steps.browser.outcome == 'success' }}
+        run: |
+          pnpm exec ui-preview check --format json > /tmp/ui-preview-report.json || true
+          node -e 'const r=require("/tmp/ui-preview-report.json"); const f=r.results.flatMap(x=>x.findings.map(y=>({screen:x.screen,viewport:x.viewport,...y}))); console.log(JSON.stringify({summary:r.summary,counts:f.reduce((a,x)=>(a[x.ruleId]=(a[x.ruleId]||0)+1,a),{}),examples:f.slice(0,6),errors:r.results.filter(x=>x.error)},null,2))'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
