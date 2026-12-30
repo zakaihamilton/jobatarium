@@ -30,15 +30,17 @@ jobs:
       - run: pnpm test
       - run: pnpm test:ui:layout
       - run: pnpm build
-      - name: Generate initial visual references
+      - name: Verify screenshot regression detection
         if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
-        run: pnpm exec playwright test --update-snapshots=all
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
-        with:
-          name: visual-reference-screenshots
-          path: tests/visual/__screenshots__/
-          if-no-files-found: error
+        run: |
+          cp src/app/globals.css /tmp/visual-original.css
+          trap 'cp /tmp/visual-original.css src/app/globals.css' EXIT
+          node -e 'const fs=require("node:fs"); const p="src/app/globals.css"; const s=fs.readFileSync(p,"utf8"); const start=s.indexOf(".preview-metric {"); const end=s.indexOf("}",start); const block=s.slice(start,end); if(start<0||!block.includes("padding: 16px;")) process.exit(1); fs.writeFileSync(p,s.slice(0,start)+block.replace("padding: 16px;","padding: 23px;")+s.slice(end));'
+          if pnpm exec playwright test --project=desktop-light --grep 'UI Preview overview' > /tmp/visual-regression-check.log 2>&1; then
+            echo 'Expected the screenshot comparison to fail'
+            exit 1
+          fi
+          grep -E 'pixels.*different|Screenshot comparison failed' /tmp/visual-regression-check.log
       - run: pnpm health
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
       - name: Diagnose UI audit failures

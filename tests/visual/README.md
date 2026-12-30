@@ -1,19 +1,18 @@
 # Preview screenshots
 
-These Playwright tests are ready for reference screenshots. Generate them explicitly in the
-same operating system and browser environment used for comparison, inspect the images, and
-commit the approved files.
+Playwright compares committed references for desktop light and mobile dark. CI uses
+`mcr.microsoft.com/playwright:v1.65.1-noble`. Generate updates in that same image with
+Playwright 1.65.1, inspect the images, and commit approved files. Tests never update
+references by default.
 
 ```sh
-pnpm exec playwright install chromium
-pnpm exec playwright test --update-snapshots
-pnpm exec playwright test
+pnpm exec playwright test --update-snapshots=all
+pnpm health:visual
 ```
 
-Once the references have been reviewed, add `"health:visual": "playwright test"` to
-package.json to enable RepNix's visual regression provider. The UI design audit already runs
-through `pnpm health` without screenshot baselines. Screenshot baselines are never updated by
-that audit.
+Run the commands above inside the pinned Linux image to match CI. RepNix runs
+`health:visual` and the UI design audit through `pnpm health`. Browser checks run
+serially because both start the preview server on the same port.
 
 ## Published packages
 
