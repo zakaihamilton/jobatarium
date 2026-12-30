@@ -30,6 +30,15 @@ jobs:
       - run: pnpm test
       - run: pnpm test:ui:layout
       - run: pnpm build
+      - name: Refresh Workers references for contrast correction
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
+        run: pnpm exec playwright test --grep 'UI Preview workers' --update-snapshots=all
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
+        with:
+          name: workers-visual-references
+          path: tests/visual/__screenshots__/*/workers.png
+          if-no-files-found: error
       - name: Verify screenshot regression detection
         if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/visual-regression' }}
         run: |
@@ -41,8 +50,12 @@ jobs:
             exit 1
           fi
           grep -E 'pixels.*different|Screenshot comparison failed' /tmp/visual-regression-check.log
-      - run: pnpm health
+      - run: pnpm health --verbose > /tmp/health-verbose.log 2>&1
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+      - name: Diagnose RepNix UI subprocess
+        if: ${{ failure() && steps.browser.outcome == 'success' }}
+        run: |
+          node -e 'const fs=require("node:fs"); const lines=fs.readFileSync("/tmp/health-verbose.log","utf8").split("\n"); for(const line of lines){const i=line.indexOf("{\"schemaVersion\":"); if(i<0)continue; try{const r=JSON.parse(line.slice(i));console.log(JSON.stringify({error:r.error,summary:r.summary,errors:r.results?.filter(x=>x.error)},null,2))}catch{}}'
       - name: Diagnose UI audit failures
         if: ${{ failure() && steps.browser.outcome == 'success' }}
         run: |
