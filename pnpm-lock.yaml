@@ -205,8 +205,8 @@ importers:
         specifier: 1.17.0
         version: 1.17.0
       ui-preview-kit:
-        specifier: 0.2.2
-        version: 0.2.2(react@19.3.1)
+        specifier: 0.2.3
+        version: 0.2.3(react@19.3.1)
       ws:
         specifier: 8.22.0
         version: 8.22.0
@@ -3104,8 +3104,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  ui-preview-kit@0.2.2:
-    resolution: {integrity: sha512-hiwRSIUVZBZuSsA440YrAeIuXMZPBRtZuNV4pxmhnYi1boVLef4MSd2PCU7Q5CwBL24jhw982dz+lqkXaSMolA==}
+  ui-preview-kit@0.2.3:
+    resolution: {integrity: sha512-dXeDNjARPpaGqz5m5Q4U7IvygRBAG3ETKluJii9qDgbDiVJqmefbEmBYHafIttTLtw3wUDZR7xadbkYutxWDBg==}
     hasBin: true
     peerDependencies:
       react: '>=19.0.0 <20'
@@ -5715,7 +5715,7 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  ui-preview-kit@0.2.2(react@19.3.1):
+  ui-preview-kit@0.2.3(react@19.3.1):
     dependencies:
       react: 19.3.1
 
